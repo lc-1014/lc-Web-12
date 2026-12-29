@@ -1,40 +1,422 @@
-const {createApp,nextTick}=Vue;
-let uid=localStorage.getItem('uid');if(!uid){uid=Date.now().toString(36)+Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(36)).join('');localStorage.setItem('uid',uid)}
-const api=async(url,method='GET',data)=>{const r=await fetch(url,{method,headers:{'x-user':uid},body:data&&JSON.stringify(data)});if(!r.ok)throw 0;return r.json()};
-const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),dist=(a,b)=>Math.hypot(...rgb(a).map((v,i)=>v-rgb(b)[i]));
-function hsl(h,s,l){const f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)}
-function extract(img){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.drawImage(img,0,0,64,64);const d=x.getImageData(0,0,64,64).data,m={};
- for(let i=0;i<d.length;i+=4){if(d[i+3]<128)continue;const k=(d[i]>>4)+','+(d[i+1]>>4)+','+(d[i+2]>>4);const b=m[k]||(m[k]=[0,0,0,0]);b[0]++;for(let j=0;j<3;j++)b[j+1]+=d[i+j]}
- const all=Object.values(m).sort((a,b)=>b[0]-a[0]).map(b=>'#'+[1,2,3].map(j=>Math.round(b[j]/b[0]).toString(16).padStart(2,'0')).join(''));
- const out=[];for(const min of[60,30,0])for(const h of all)if(out.length<5&&!out.includes(h)&&out.every(o=>dist(o,h)>min))out.push(h);return out}
-const newAdj=()=>({e:['曝光',0],c:['對比',0],s:['飽和',0],h:['色相',0]});
-const app=createApp({
- data:()=>({pages:{home:'首頁',explore:'探索',today:'今日色盤',game:'調色遊戲',edit:'發布／修圖',me:'我的'},page:'home',works:[],me:{name:'我',tag:'',bio:'',favs:[]},open:null,cats:['景色','食物','動物','人物','日常'],f:{cat:'',month:'',author:'',fav:false},
-  moods:{開心:30,平靜:150,憂鬱:220,浪漫:330},skies:{晴:[.7,.62],雨:[.35,.45],陰:[.2,.6],夜:[.45,.32]},mood:'平靜',sky:'晴',pick:null,today:new Date().toLocaleDateString('zh-TW',{dateStyle:'full'}),
-  src:'',img:null,split:50,adj:newAdj(),draft:{title:'',cat:'景色',story:''},busy:false,sel:[]}),
- computed:{
-  list(){const f=this.f;return this.works.filter(w=>(!f.cat||w.cat===f.cat)&&(!f.month||w.date.startsWith(f.month))&&w.author.includes(f.author)&&(!f.fav||this.me.favs.includes(w.id)))},
-  palettes(){const d=Math.floor((Date.now()+288e5)/864e5),[s,l]=this.skies[this.sky];return[0,1,2].map(i=>[0,1,2,3,4].map(j=>hsl((this.moods[this.mood]+d*7%30-15+i*18+j*9)%360,s,Math.min(.9,l-.16+j*.09))))},
-  similar(){const p=this.palettes[this.pick];return this.works.map(w=>[w.colors.reduce((t,c)=>t+Math.min(...p.map(x=>dist(c,x))),0)/w.colors.length,w]).filter(a=>a[0]<90).sort((a,b)=>a[0]-b[0]).slice(0,8).map(a=>a[1])},
-  filter(){const a=this.adj;return`brightness(${100+a.e[1]}%) contrast(${100+a.c[1]}%) saturate(${100+a.s[1]*2}%) hue-rotate(${a.h[1]}deg)`},
-  myColors(){return[...new Set(this.works.filter(w=>w.mine||this.me.favs.includes(w.id)).flatMap(w=>w.colors))].slice(0,40)}},
- methods:{
-  async refresh(){try{this.works=await api('/api/works')}catch{}},
-  route(){const p=location.hash.slice(1)||'home';if(p!==this.page){this.reset();this.sel=[];this.open=null}this.page=this.pages[p]?p:'home';scrollTo(0,0);nextTick(this.motion)},
-  motion(){this.ctx?.revert();if(this.page!=='home'||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-   this.ctx=gsap.context(()=>{gsap.from('.cover .p',{opacity:0,scale:1.15,stagger:.12,duration:.7});
-    gsap.utils.toArray('.cover .p').forEach((el,i)=>gsap.to(el,{y:-30-i%3*35,ease:'none',scrollTrigger:{trigger:'.cover',start:'top 70px',end:'bottom top',scrub:true}}));
-    gsap.to('.cover .title',{opacity:.2,scrollTrigger:{trigger:'.cover',start:'center 30%',end:'bottom top',scrub:true}})},this.$refs.home)},
-  load(e){const file=e.target.files[0];if(!file)return;if(file.size>8*1048576){alert('照片超過 8MB，請壓縮後再上傳。');e.target.value='';return}
-   this.reset(false);const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{this.src=url;this.img=Vue.markRaw(img)};img.src=url},
-  reset(clear=true){if(this.src)URL.revokeObjectURL(this.src);this.src='';this.img=null;this.adj=newAdj();this.split=50;this.draft={title:'',cat:'景色',story:''};if(clear!==false&&this.$refs.file)this.$refs.file.value=''},
-  render(){const c=document.createElement('canvas');c.width=this.img.naturalWidth;c.height=this.img.naturalHeight;const x=c.getContext('2d');x.filter=this.filter;x.drawImage(this.img,0,0);return c},
-  download(){const a=document.createElement('a');a.href=this.render().toDataURL('image/jpeg',.95);a.download=(this.draft.title||'huefolio')+'.jpg';a.click()},
-  async publish(){this.busy=true;try{const c=this.render();await api('/api/works','POST',{...this.draft,author:this.me.name,image:c.toDataURL('image/jpeg',.92),colors:extract(c)});await this.refresh();this.reset();location.hash='home'}catch{alert('發布失敗，請縮小照片或稍後再試。')}this.busy=false},
-  async saveMe(){try{this.me=await api('/api/me','PUT',this.me)}catch{alert('儲存失敗，請稍後再試。')}},
-  fav(id){const f=this.me.favs,i=f.indexOf(id);i<0?f.push(id):f.splice(i,1);this.saveMe()},
-  async remove(){if(!confirm('確定刪除所選照片？'))return;for(const id of this.sel)await api('/api/works/'+id,'DELETE');this.sel=[];this.refresh()}},
- async mounted(){addEventListener('hashchange',this.route);this.route();this.refresh();setInterval(this.refresh,30000);try{this.me=await api('/api/me')}catch{}}
-});
-app.component('card',{props:['w'],template:`<button class="card"><img :src="w.image" :alt="w.title" draggable="false"><span class="strip"><i v-for="c in w.colors" :style="{background:c}"></i></span><b>{{w.title}}</b><small>{{w.author}}，{{w.date}}</small></button>`});
-app.mount('#app');
+const { createApp } = Vue;
+const STORAGE_KEY = 'huefolio_local_backup_v1';
+
+createApp({
+  data() {
+    return {
+      currentPage: 'home',
+      navTabs: [
+        { id: 'home', label: '首頁' },
+        { id: 'explore', label: '探索' },
+        { id: 'today', label: '今日色盤' },
+        { id: 'game', label: '調色遊戲' },
+        { id: 'editor', label: '發布／修圖' },
+        { id: 'profile', label: '我的' }
+      ],
+      works: [],
+      profile: {
+        name: '羽岑',
+        title: '色票與光影紀錄者',
+        bio: '用拍立得、鋼筆與調色盤收集日常的柔和光線。',
+        favorites: [],
+        personalPalette: []
+      },
+      activeWork: null,
+      alertMessage: '',
+
+      exploreFilter: { category: '全部', author: '', date: '', onlyFav: false },
+
+      todayState: {
+        date: new Date().toISOString().slice(0, 10),
+        mood: '平靜',
+        weather: '微風'
+      },
+
+      paintBoxOpen: false,
+      brushColor: '#C8A986',
+      brushColorName: '暖沙褐',
+      basePaints: [
+        { name: '群青藍', hex: '#4F6D8A' },
+        { name: '琥珀黃', hex: '#E3B448' },
+        { name: '茜草紅', hex: '#C05A50' },
+        { name: '鼠尾草綠', hex: '#8FA395' },
+        { name: '暖白', hex: '#F3ECE2' }
+      ],
+      extraPaints12: [
+        { name: '霧灰藍', hex: '#8FA6B5' }, { name: '陶土橘', hex: '#C28A6D' },
+        { name: '煙燻粉', hex: '#C8A2A6' }, { name: '燕麥米', hex: '#D8CBB8' },
+        { name: '深松綠', hex: '#586F62' }, { name: '薰衣草灰', hex: '#9E96A8' },
+        { name: '奶油黃', hex: '#E9D9B4' }, { name: '胡桃棕', hex: '#7A5E4B' },
+        { name: '海霧青', hex: '#7DA3A1' }, { name: '磚紅', hex: '#A35D52' },
+        { name: '藤紫', hex: '#8C7A94' }, { name: '炭灰', hex: '#4A4643' }
+      ],
+      isPainting: false,
+      mixCount: 0,
+      mixedRGB: { r: 250, g: 247, b: 242 },
+
+      editorImageSrc: '',
+      editingWorkId: null,
+      editor: { compare: 100, exposure: 100, contrast: 100, saturation: 100, hue: 0, ratio: 'free' },
+      cropRatios: [
+        { label: '原圖比例', val: 'free' },
+        { label: '1:1', val: '1:1' },
+        { label: '4:3', val: '4:3' },
+        { label: '3:4', val: '3:4' },
+        { label: '16:9', val: '16:9' }
+      ],
+      editorMeta: { title: '', category: '景色', diary: '' },
+
+      selectedWorkIds: []
+    };
+  },
+  computed: {
+    recentEightWorks() { return this.works.slice(0, 8); },
+    filteredWorks() {
+      return this.works.filter(w => {
+        if (this.exploreFilter.category !== '全部' && w.category !== this.exploreFilter.category) return false;
+        if (this.exploreFilter.author && !w.author.toLowerCase().includes(this.exploreFilter.author.toLowerCase())) return false;
+        if (this.exploreFilter.date && w.date !== this.exploreFilter.date) return false;
+        if (this.exploreFilter.onlyFav && !this.isFav(w.id)) return false;
+        return true;
+      });
+    },
+    todayPalette() {
+      const { mood, weather } = this.todayState;
+      if (weather === '下雨' || mood === '悲傷') {
+        return { tone: '靜謐藍', desc: '適合雨天與沉思的霧藍灰調', colors: ['#3B5266', '#617C91', '#8FA6B5', '#B9C8D1', '#E3E9EC'] };
+      }
+      if (weather === '晴天' && mood === '開心') {
+        return { tone: '暖陽黃', desc: '帶著陽光溫度的柔霧奶油黃', colors: ['#B8863B', '#D9AE62', '#E9C46A', '#F1DFA8', '#F8F0D8'] };
+      }
+      if (mood === '疲憊' || weather === '陰天') {
+        return { tone: '莫蘭迪灰綠', desc: '讓視覺放鬆下來的低彩度灰綠', colors: ['#4F5D55', '#74857A', '#8FA395', '#BAC7BD', '#E5EAE6'] };
+      }
+      return { tone: '暖木棕', desc: '溫潤舒適的日系無印紙感色調', colors: ['#6B5849', '#947D68', '#C2A88D', '#DBCBB8', '#F2EBE1'] };
+    },
+    todayRecommendedWorks() {
+      const target = this.todayPalette.tone;
+      return this.works.filter(w => w.tone === target);
+    },
+    brushCursor() {
+      const c = encodeURIComponent(this.brushColor);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M22 2l8 8-14 14-8-8L22 2z" fill="#8C6D4F"/><circle cx="7" cy="25" r="5.5" fill="${c}" stroke="#fff" stroke-width="1.5"/></svg>`;
+      return `url("data:image/svg+xml,${svg}") 6 26, crosshair`;
+    },
+    mixProgress() {
+      return Math.min(100, Math.round((this.mixCount / 28) * 100));
+    },
+    mixedResult() {
+      const hex = this.rgbToHex(this.mixedRGB.r, this.mixedRGB.g, this.mixedRGB.b);
+      const pantones = [
+        { code: 'PANTONE 16-1432', name: '暖陶土', rgb: [194, 138, 109] },
+        { code: 'PANTONE 15-6315', name: '鼠尾草霧綠', rgb: [143, 163, 149] },
+        { code: 'PANTONE 16-4120', name: '靜謐霧藍', rgb: [143, 166, 181] },
+        { code: 'PANTONE 14-1213', name: '燕麥暖沙', rgb: [216, 203, 184] },
+        { code: 'PANTONE 15-1049', name: '琥珀蜂蜜', rgb: [227, 180, 72] }
+      ];
+      let best = pantones[0], minD = Infinity;
+      for (const p of pantones) {
+        const d = Math.hypot(this.mixedRGB.r - p.rgb[0], this.mixedRGB.g - p.rgb[1], this.mixedRGB.b - p.rgb[2]);
+        if (d < minD) { minD = d; best = p; }
+      }
+      return { hex, pantoneCode: best.code, pantoneName: best.name };
+    },
+    editorFilterCSS() {
+      return `brightness(${this.editor.exposure}%) contrast(${this.editor.contrast}%) saturate(${this.editor.saturation}%) hue-rotate(${this.editor.hue}deg)`;
+    }
+  },
+  async mounted() {
+    await this.fetchState();
+    this.initHeroGSAP();
+  },
+  methods: {
+    // 雙重備份：同步存入瀏覽器 localStorage，避免 Render 免費方案重啟後遺失資料
+    syncLocalBackup() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          profile: this.profile,
+          works: this.works
+        }));
+      } catch (e) {
+        console.warn('瀏覽器暫存空間已滿，無法寫入 localStorage 備份');
+      }
+    },
+    async fetchState() {
+      try {
+        const res = await fetch('/api/state');
+        if (!res.ok) throw new Error('API error');
+        const data = await res.json();
+        const localRaw = localStorage.getItem(STORAGE_KEY);
+
+        // 若 Render 重啟導致後端變成空資料，但瀏覽器有備份，自動同步回後端
+        if ((!data.works || data.works.length === 0) && localRaw) {
+          const localData = JSON.parse(localRaw);
+          if (localData.works && localData.works.length > 0) {
+            this.works = localData.works;
+            this.profile = localData.profile || this.profile;
+            await fetch('/api/restore', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(localData)
+            });
+            return;
+          }
+        }
+
+        this.works = data.works || [];
+        if (data.profile) this.profile = data.profile;
+        this.syncLocalBackup();
+      } catch (e) {
+        const localRaw = localStorage.getItem(STORAGE_KEY);
+        if (localRaw) {
+          const localData = JSON.parse(localRaw);
+          this.works = localData.works || [];
+          if (localData.profile) this.profile = localData.profile;
+        }
+      }
+    },
+    switchPage(pageId) {
+      if (this.currentPage === 'editor' && pageId !== 'editor') {
+        this.resetEditor();
+      }
+      this.currentPage = pageId;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    initHeroGSAP() {
+      if (!window.gsap || !window.ScrollTrigger) return;
+      gsap.registerPlugin(ScrollTrigger);
+      gsap.from('.scrap-item', { y: 40, opacity: 0, duration: 0.9, stagger: 0.1, ease: 'power3.out' });
+      gsap.utils.toArray('.scrap-item').forEach(el => {
+        const speed = parseFloat(el.dataset.speed || 0.1);
+        gsap.to(el, {
+          y: () => speed * 260,
+          ease: 'none',
+          scrollTrigger: { trigger: this.$refs.heroSection, start: 'top top', end: 'bottom top', scrub: true }
+        });
+      });
+    },
+    handleGlobalContextMenu(e) {
+      if (e.target.classList.contains('protected-img')) {
+        this.alertMessage = '為保護創作者影像作品，已停用右鍵另存與拖曳功能。';
+      }
+    },
+    openLightbox(work) { this.activeWork = work; },
+    isFav(id) { return this.profile.favorites.includes(id); },
+    async toggleFavorite(id) {
+      const idx = this.profile.favorites.indexOf(id);
+      if (idx === -1) this.profile.favorites.push(id);
+      else this.profile.favorites.splice(idx, 1);
+      await this.saveProfile(true);
+    },
+    resetExploreFilter() {
+      this.exploreFilter = { category: '全部', author: '', date: '', onlyFav: false };
+    },
+    copyHex(hex) {
+      navigator.clipboard?.writeText(hex);
+      this.alertMessage = `已複製色碼：${hex}`;
+    },
+    async saveTodayPaletteToProfile() {
+      this.todayPalette.colors.forEach(hex => {
+        if (!this.profile.personalPalette.some(p => p.hex === hex)) {
+          this.profile.personalPalette.push({ hex, name: this.todayPalette.tone });
+        }
+      });
+      await this.saveProfile(true);
+      this.alertMessage = '已將今日色盤收進個人色彩盤。';
+    },
+
+    pickPaint(hex, name) { this.brushColor = hex; this.brushColorName = name; },
+    startPaint(e) { this.isPainting = true; this.drawDot(e); },
+    movePaint(e) { if (this.isPainting) this.drawDot(e); },
+    endPaint() { this.isPainting = false; },
+    drawDot(e) {
+      const canvas = this.$refs.mixCanvas;
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = this.brushColor + '66';
+      ctx.beginPath();
+      ctx.arc(x, y, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      const rgb = this.hexToRgb(this.brushColor);
+      this.mixedRGB = {
+        r: Math.round(this.mixedRGB.r * 0.85 + rgb.r * 0.15),
+        g: Math.round(this.mixedRGB.g * 0.85 + rgb.g * 0.15),
+        b: Math.round(this.mixedRGB.b * 0.85 + rgb.b * 0.15)
+      };
+      this.mixCount++;
+    },
+    resetMixCanvas() {
+      const canvas = this.$refs.mixCanvas;
+      if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+      this.mixCount = 0;
+      this.mixedRGB = { r: 250, g: 247, b: 242 };
+    },
+    async saveMixedColor() {
+      this.profile.personalPalette.push({ hex: this.mixedResult.hex, name: this.mixedResult.pantoneName });
+      await this.saveProfile(true);
+      this.alertMessage = `已將「${this.mixedResult.pantoneName}」收進個人色彩盤！`;
+    },
+
+    onFileSelected(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const MAX_MB = 5;
+      if (file.size > MAX_MB * 1024 * 1024) {
+        this.alertMessage = `照片檔案過大（超過 ${MAX_MB}MB），請壓縮或選擇較小的照片以避免網站卡頓。`;
+        e.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => { this.editorImageSrc = ev.target.result; };
+      reader.readAsDataURL(file);
+    },
+    renderFullResCanvas() {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+          if (this.editor.ratio !== 'free') {
+            const [rw, rh] = this.editor.ratio.split(':').map(Number);
+            const targetR = rw / rh;
+            const imgR = sw / sh;
+            if (imgR > targetR) { sw = sh * targetR; sx = (img.naturalWidth - sw) / 2; }
+            else { sh = sw / targetR; sy = (img.naturalHeight - sh) / 2; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(sw);
+          canvas.height = Math.round(sh);
+          const ctx = canvas.getContext('2d');
+          ctx.filter = this.editorFilterCSS;
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+          resolve({ canvas, dataUrl: canvas.toDataURL('image/jpeg', 0.92), palette: this.extractFiveColors(canvas) });
+        };
+        img.src = this.editorImageSrc;
+      });
+    },
+    extractFiveColors(canvas) {
+      const tmp = document.createElement('canvas');
+      tmp.width = 25; tmp.height = 25;
+      const ctx = tmp.getContext('2d');
+      ctx.drawImage(canvas, 0, 0, 25, 25);
+      const data = ctx.getImageData(0, 0, 25, 25).data;
+      const colors = [];
+      const step = Math.floor((25 * 25) / 5);
+      for (let i = 0; i < 5; i++) {
+        const idx = (i * step + 10) * 4;
+        colors.push(this.rgbToHex(data[idx], data[idx + 1], data[idx + 2]));
+      }
+      return colors;
+    },
+    async exportEditedImage() {
+      const { dataUrl } = await this.renderFullResCanvas();
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `huefolio-${Date.now()}.jpg`;
+      a.click();
+    },
+    async publishWork(mode) {
+      const { canvas, dataUrl, palette } = await this.renderFullResCanvas();
+      const payload = {
+        title: this.editorMeta.title || '未命名留色手札',
+        author: this.profile.name || '羽岑',
+        date: new Date().toISOString().slice(0, 10),
+        category: this.editorMeta.category,
+        diary: this.editorMeta.diary,
+        image: dataUrl,
+        width: canvas.width,
+        height: canvas.height,
+        palette,
+        tone: '暖木棕'
+      };
+      if (mode === 'overwrite' && this.editingWorkId) {
+        await fetch(`/api/works/${this.editingWorkId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } else {
+        await fetch('/api/works', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      }
+      await this.fetchState();
+      this.syncLocalBackup();
+      this.resetEditor();
+      this.alertMessage = mode === 'overwrite' ? '已覆蓋更新原作品！' : '作品發布成功！已排在首頁第一幅。';
+      this.currentPage = 'home';
+    },
+    resetEditor() {
+      this.editorImageSrc = '';
+      this.editingWorkId = null;
+      this.editor = { compare: 100, exposure: 100, contrast: 100, saturation: 100, hue: 0, ratio: 'free' };
+      this.editorMeta = { title: '', category: '景色', diary: '' };
+    },
+    editSelectedWork() {
+      const w = this.works.find(x => x.id === this.selectedWorkIds[0]);
+      if (!w) return;
+      this.editingWorkId = w.id;
+      this.editorImageSrc = w.image;
+      this.editorMeta = { title: w.title, category: w.category, diary: w.diary };
+      this.selectedWorkIds = [];
+      this.currentPage = 'editor';
+    },
+    async batchDeleteWorks() {
+      await fetch('/api/works/batch-delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: this.selectedWorkIds })
+      });
+      this.selectedWorkIds = [];
+      await this.fetchState();
+      this.syncLocalBackup();
+      this.alertMessage = '已批次刪除選取的作品。';
+    },
+    async saveProfile(silent = false) {
+      await fetch('/api/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(this.profile)
+      });
+      this.syncLocalBackup();
+      if (!silent) this.alertMessage = '個人檔案已儲存。';
+    },
+    downloadBackup() {
+      window.location.href = '/api/backup';
+    },
+    onRestoreFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const res = await fetch('/api/restore', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(parsed)
+          });
+          if (!res.ok) throw new Error();
+          await this.fetchState();
+          this.alertMessage = '備份還原成功！';
+        } catch {
+          this.alertMessage = '備份檔格式不正確，無法還原。';
+        }
+      };
+      reader.readAsText(file);
+    },
+
+    hexToRgb(hex) {
+      const n = parseInt(hex.replace('#', ''), 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    },
+    rgbToHex(r, g, b) {
+      return '#' + [r, g, b].map(x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('').toUpperCase();
+    }
+  }
+}).mount('#app');

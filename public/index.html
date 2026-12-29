@@ -1,98 +1,487 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#faf7f2" />
-  <meta name="description" content="留色手札 Huefolio — 以色彩收藏照片與故事。" />
   <title>留色手札 Huefolio</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;600&family=Noto+Serif+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 </head>
 <body>
-  <header class="site-header">
-    <a class="brand" href="#home"><span>留色手札</span><small>Huefolio</small></a>
-    <nav aria-label="主要導覽">
-      <a href="#home" class="nav-link active">首頁</a><a href="#explore" class="nav-link">探索</a><a href="#palette" class="nav-link">今日色盤</a><a href="#studio" class="nav-link">調色遊戲</a><a href="#edit" class="nav-link">發布/修圖</a><a href="#profile" class="nav-link">我的</a>
+  <div id="app" @contextmenu.prevent="handleGlobalContextMenu">
+    <nav class="floating-nav">
+      <div class="nav-brand" @click="switchPage('home')">
+        <span class="zh serif">留色手札</span>
+        <span class="en">Huefolio</span>
+      </div>
+      <div class="nav-links">
+        <button v-for="tab in navTabs" :key="tab.id"
+          class="nav-btn" :class="{ active: currentPage === tab.id }"
+          @click="switchPage(tab.id)">
+          {{ tab.label }}
+        </button>
+      </div>
     </nav>
-    <button class="menu-toggle" aria-label="開啟選單">☰</button>
-  </header>
 
-  <main>
-    <section id="home" class="page-section home-section">
-      <div class="cover-track" id="coverTrack">
-        <div class="cover-art" id="coverArt">
-          <img class="cover-piece piece-back" src="public/assets/bbefa01a25ac8ef5.png" alt="" />
-          <img class="cover-piece piece-left" src="public/assets/581cc7e07a962407.png" alt="" />
-          <img class="cover-piece piece-bottom" src="public/assets/dd8757e4e8368239.png" alt="" />
-          <img class="cover-piece piece-right" src="public/assets/07e61c6c546f7bf5.png" alt="" />
-          <img class="cover-piece piece-small" src="public/assets/d900ce5affd30f1a.png" alt="" />
-          <img class="cover-piece piece-top" src="public/assets/0dd238ebeee1d68d.png" alt="" />
-          <img class="cover-piece piece-corner" src="public/assets/4618033221c617be.png" alt="" />
-          <div class="cover-title"><h1>HUEFOLIO</h1><p>Every photograph holds colors and stories.</p><small>Color Palette &amp; Visual Keepsake</small></div>
+    <main class="page-wrap">
+      <!-- 1. 首頁 -->
+      <section v-show="currentPage === 'home'">
+        <div class="hero-scrapbook" ref="heroSection">
+          <img src="images/07.jpeg" alt="背景紙張" class="hero-bg-paper protected-img" />
+          <div class="scrap-stage">
+            <div class="scrap-item item-camera" data-speed="-0.15">
+              <img src="images/01.jpg" alt="復古相機" class="protected-img" />
+            </div>
+            <div class="scrap-item item-pen" data-speed="0.18">
+              <img src="images/02.png" alt="黃銅鋼筆" class="protected-img" />
+            </div>
+            <div class="scrap-item item-stamp" data-speed="-0.12">
+              <img src="images/03.png" alt="木質印章" class="protected-img" />
+            </div>
+            <div class="scrap-item item-notebook" data-speed="0.1">
+              <img src="images/04.jpg" alt="方格筆記本" class="protected-img" />
+            </div>
+            <div class="scrap-item item-polaroid1" data-speed="-0.2">
+              <img src="images/05.jpg" alt="夕陽草叢拍立得" class="protected-img" />
+            </div>
+            <div class="scrap-item item-polaroid2" data-speed="0.14">
+              <img src="images/06.jpg" alt="森林山景拍立得" class="protected-img" />
+            </div>
+            <div class="hero-center-copy">
+              <h1 class="serif">留色手札 Huefolio</h1>
+              <p>以色彩串起照片、色票與日記的影像故事平台</p>
+            </div>
+          </div>
         </div>
-        <button class="scroll-cue" id="scrollCue">↓　向下滾動探索</button>
+
+        <div class="philosophy-section">
+          <div class="container philosophy-grid">
+            <div class="philosophy-card">
+              <h2 class="section-title serif">把一瞬間的顏色，留成可以翻閱的手札</h2>
+              <p style="color: var(--ink-muted); margin-top: 12px;">
+                我們相信每一張照片都藏著當下的氣味、光線與情緒。在留色手札，沒有刺眼的高對比演算法，只有溫潤的紙感與柔和的莫蘭迪色階。透過自動萃取的五張代表色票，將攝影、文字日記與心情溫度柔和地縫合在一起。
+              </p>
+              <div class="philosophy-pills">
+                <span class="pill">自動萃取 5 色長條色票</span>
+                <span class="pill">依心情與天氣推薦色盤</span>
+                <span class="pill">RYB 減法混色調色遊戲</span>
+                <span class="pill">原圖解析度修圖與裁切</span>
+              </div>
+            </div>
+            <div>
+              <div class="swatch-strip-demo">
+                <div style="background:#D8CBB8;"></div>
+                <div style="background:#A5B2A6;"></div>
+                <div style="background:#C8A986;"></div>
+                <div style="background:#8FA6B5;"></div>
+                <div style="background:#6E655F;"></div>
+              </div>
+              <p style="font-size: 0.84rem; color: var(--ink-muted); margin-top: 12px; text-align: right;">
+                留白、紙感、不傷眼的日常色彩標本
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="works.length > 0" class="recent-works-section">
+          <div class="container">
+            <h2 class="section-title serif">最新留色作品</h2>
+            <p class="section-sub">依發布順序排列，最新作品永遠位在第一幅。</p>
+            <div class="works-grid-8">
+              <div v-for="work in recentEightWorks" :key="work.id" class="work-card" @click="openLightbox(work)">
+                <button class="work-fav-btn" @click.stop="toggleFavorite(work.id)">
+                  {{ isFav(work.id) ? '❤️' : '🤍' }}
+                </button>
+                <img :src="work.image" :alt="work.title" class="work-thumb protected-img" />
+                <div class="swatch-bar-5">
+                  <span v-for="(c, i) in work.palette" :key="i" :style="{ background: c }"></span>
+                </div>
+                <div class="work-meta">
+                  <div class="title">{{ work.title }}</div>
+                  <div class="info">
+                    <span>{{ work.category }} · {{ work.author }}</span>
+                    <span>{{ work.date }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 探索 -->
+      <section v-show="currentPage === 'explore'" class="container" style="padding: 36px 0 90px;">
+        <h2 class="section-title serif">探索影像與色票</h2>
+        <p class="section-sub">依主題、日期、作者與收藏篩選，點擊作品展開雙欄動態比例燈箱。</p>
+        <div class="filter-bar">
+          <select v-model="exploreFilter.category">
+            <option value="全部">全部主題</option>
+            <option value="景色">景色</option>
+            <option value="食物">食物</option>
+            <option value="動物">動物</option>
+            <option value="人物">人物</option>
+          </select>
+          <input type="text" v-model="exploreFilter.author" placeholder="搜尋作者名稱..." />
+          <input type="date" v-model="exploreFilter.date" />
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.88rem;cursor:pointer;">
+            <input type="checkbox" v-model="exploreFilter.onlyFav" /> 僅顯示收藏
+          </label>
+          <button class="btn" @click="resetExploreFilter">清除篩選</button>
+        </div>
+        <div v-if="filteredWorks.length === 0" style="text-align:center; padding:64px 20px; color:var(--ink-muted);">
+          目前尚無符合條件的作品，歡迎前往「發布／修圖」上傳第一張影像手札。
+        </div>
+        <div v-else class="works-grid-8">
+          <div v-for="work in filteredWorks" :key="work.id" class="work-card" @click="openLightbox(work)">
+            <button class="work-fav-btn" @click.stop="toggleFavorite(work.id)">
+              {{ isFav(work.id) ? '❤️' : '🤍' }}
+            </button>
+            <img :src="work.image" :alt="work.title" class="work-thumb protected-img" />
+            <div class="swatch-bar-5">
+              <span v-for="(c, i) in work.palette" :key="i" :style="{ background: c }"></span>
+            </div>
+            <div class="work-meta">
+              <div class="title">{{ work.title }}</div>
+              <div class="info">
+                <span>{{ work.category }} · {{ work.author }}</span>
+                <span>{{ work.date }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 今日色盤 -->
+      <section v-show="currentPage === 'today'" class="container" style="padding: 36px 0 90px;">
+        <h2 class="section-title serif">今日色盤</h2>
+        <p class="section-sub">選擇日期、心情與天氣，生成屬於今天的專屬五色色盤並連動相似色作品。</p>
+        <div class="mood-panel">
+          <div style="display:flex; flex-wrap:wrap; gap:14px; align-items:end;">
+            <div class="form-field" style="margin:0;">
+              <label style="font-size:0.84rem;">日期</label>
+              <input type="date" v-model="todayState.date" />
+            </div>
+            <div class="form-field" style="margin:0;">
+              <label style="font-size:0.84rem;">今日心情</label>
+              <select v-model="todayState.mood">
+                <option value="平靜">平靜</option>
+                <option value="開心">開心</option>
+                <option value="悲傷">悲傷</option>
+                <option value="期待">期待</option>
+                <option value="疲憊">疲憊</option>
+              </select>
+            </div>
+            <div class="form-field" style="margin:0;">
+              <label style="font-size:0.84rem;">天氣</label>
+              <select v-model="todayState.weather">
+                <option value="晴天">晴天</option>
+                <option value="陰天">陰天</option>
+                <option value="下雨">下雨</option>
+                <option value="微風">微風</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" @click="saveTodayPaletteToProfile">收藏今日色盤</button>
+          </div>
+          <div class="today-palette-bar">
+            <div v-for="(hex, i) in todayPalette.colors" :key="i"
+              class="swatch-cell" :style="{ background: hex }" @click="copyHex(hex)">
+              {{ hex }}
+            </div>
+          </div>
+          <p style="font-size:0.9rem; color:var(--ink-muted);">
+            今日色系關鍵字：<strong>{{ todayPalette.tone }}</strong>（{{ todayPalette.desc }}）
+          </p>
+          <p style="font-size:0.86rem; margin-top:10px; padding:10px 14px; background:var(--bg-warm); border-radius:10px;">
+            如果今日色盤沒有喜歡的色，歡迎前往
+            <a href="javascript:void(0)" style="color:var(--ink);font-weight:600;" @click="switchPage('game')">調色遊戲</a>
+            親自調配專屬色彩。
+          </p>
+        </div>
+        <h3 class="serif" style="margin-bottom:16px;">相似色系推薦作品</h3>
+        <div v-if="todayRecommendedWorks.length === 0" style="color:var(--ink-muted); padding:24px 0;">
+          目前尚未有與此色系相近的已發布作品。
+        </div>
+        <div v-else class="works-grid-8">
+          <div v-for="work in todayRecommendedWorks" :key="work.id" class="work-card" @click="openLightbox(work)">
+            <button class="work-fav-btn" @click.stop="toggleFavorite(work.id)">
+              {{ isFav(work.id) ? '❤️' : '🤍' }}
+            </button>
+            <img :src="work.image" :alt="work.title" class="work-thumb protected-img" />
+            <div class="swatch-bar-5">
+              <span v-for="(c, i) in work.palette" :key="i" :style="{ background: c }"></span>
+            </div>
+            <div class="work-meta">
+              <div class="title">{{ work.title }}</div>
+              <div class="info"><span>{{ work.tone }}</span><span>{{ work.date }}</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 調色遊戲 -->
+      <section v-show="currentPage === 'game'" class="container" style="padding: 36px 0 90px;">
+        <h2 class="section-title serif">調色工作室</h2>
+        <p class="section-sub">點擊木質調色盤或右側顏料收納箱的顏色，將鼠標移至畫布化為畫筆，繞圈塗抹進行 RYB 減法混色。</p>
+        <div class="studio-layout">
+          <div>
+            <div class="wooden-palette">
+              <span style="font-size:0.84rem; color:#4B3621; font-weight:600; margin-right:6px;">基礎色盤</span>
+              <div v-for="c in basePaints" :key="c.hex"
+                class="paint-dot" :class="{ active: brushColor === c.hex }"
+                :style="{ background: c.hex }" :title="c.name"
+                @click="pickPaint(c.hex, c.name)"></div>
+            </div>
+            <div class="easel-wrap">
+              <canvas ref="mixCanvas" class="mix-canvas"
+                :style="{ cursor: brushCursor }"
+                width="760" height="360"
+                @pointerdown="startPaint" @pointermove="movePaint"
+                @pointerup="endPaint" @pointerleave="endPaint"></canvas>
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:16px;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <span style="width:28px;height:28px;border-radius:50%;display:inline-block;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.2);"
+                    :style="{ background: brushColor }"></span>
+                  <span style="font-size:0.9rem;">目前筆尖沾取色：<strong>{{ brushColorName }}</strong>（{{ brushColor }}）</span>
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button class="btn" @click="resetMixCanvas">清空重調</button>
+                  <button class="btn btn-primary" :disabled="mixProgress < 100" @click="saveMixedColor">收進個人色彩盤</button>
+                </div>
+              </div>
+              <div style="margin-top:12px;">
+                <div style="display:flex; justify-content:space-between; font-size:0.84rem;">
+                  <span>混色完成進度</span><span>{{ mixProgress }}%</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" :style="{ width: mixProgress + '%', background: mixedResult.hex }"></div>
+                </div>
+              </div>
+              <div v-if="mixProgress >= 100" style="margin-top:18px; padding:16px; background:var(--bg-card); border-radius:12px; border:1px solid var(--line); display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+                <div style="width:60px;height:60px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.15);" :style="{ background: mixedResult.hex }"></div>
+                <div>
+                  <div style="font-weight:600;">已調出接近 {{ mixedResult.pantoneCode }} · {{ mixedResult.pantoneName }}</div>
+                  <div style="font-size:0.84rem; color:var(--ink-muted);">色碼：{{ mixedResult.hex }}（已依 RYB 減法混色完成）</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="paint-box-drawer">
+            <button class="btn btn-primary" style="width:100%;" @click="paintBoxOpen = !paintBoxOpen">
+              {{ paintBoxOpen ? '收起顏料收納箱' : '展開顏料收納箱（12 色）' }}
+            </button>
+            <div v-if="paintBoxOpen" class="paint-box-grid">
+              <div v-for="c in extraPaints12" :key="c.hex"
+                style="display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer;"
+                @click="pickPaint(c.hex, c.name)">
+                <div class="paint-dot" :class="{ active: brushColor === c.hex }" :style="{ background: c.hex }"></div>
+                <span style="font-size:0.72rem; color:var(--ink-muted);">{{ c.name }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. 發布／修圖 -->
+      <section v-show="currentPage === 'editor'" class="container" style="padding: 36px 0 90px;">
+        <h2 class="section-title serif">發布／修圖</h2>
+        <p class="section-sub">支援曝光、對比、飽和、色相、前後對比滑桿與固定比例裁切，皆以原圖解析度處理。單檔限制 5MB 以內。</p>
+        <div class="editor-grid">
+          <div class="mood-panel" style="margin:0;">
+            <div style="display:flex; gap:12px; align-items:center; margin-bottom:16px; flex-wrap:wrap;">
+              <input type="file" accept="image/*" @change="onFileSelected" />
+              <span v-if="editingWorkId" class="pill" style="background:var(--sage);color:#fff;">
+                正在編輯作品（支援覆蓋或另存）
+              </span>
+            </div>
+            <div class="compare-box">
+              <div v-if="!editorImageSrc" style="color:var(--ink-muted); padding:40px;">
+                請先選擇一張照片（上限 5MB）
+              </div>
+              <div v-else class="compare-layer">
+                <img :src="editorImageSrc" alt="原圖" />
+                <div class="compare-after-wrap" :style="{ clipPath: 'inset(0 ' + (100 - editor.compare) + '% 0 0)' }">
+                  <img :src="editorImageSrc" alt="修圖後" :style="{ filter: editorFilterCSS }" />
+                </div>
+              </div>
+            </div>
+            <div v-if="editorImageSrc" style="margin-top:16px;">
+              <div class="slider-group">
+                <label><span>前後對比滑桿（左：修圖後／右：原圖）</span><span>{{ editor.compare }}%</span></label>
+                <input type="range" min="0" max="100" v-model.number="editor.compare" />
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+                <span style="font-size:0.86rem; align-self:center;">裁切比例：</span>
+                <button v-for="r in cropRatios" :key="r.val" class="btn"
+                  :class="{ 'btn-primary': editor.ratio === r.val }"
+                  @click="editor.ratio = r.val">{{ r.label }}</button>
+              </div>
+            </div>
+          </div>
+          <div class="mood-panel" style="margin:0;">
+            <h3 class="serif" style="margin-bottom:14px;">色彩微調</h3>
+            <div class="slider-group">
+              <label><span>曝光 (Brightness)</span><span>{{ editor.exposure }}%</span></label>
+              <input type="range" min="50" max="160" v-model.number="editor.exposure" />
+            </div>
+            <div class="slider-group">
+              <label><span>對比 (Contrast)</span><span>{{ editor.contrast }}%</span></label>
+              <input type="range" min="50" max="160" v-model.number="editor.contrast" />
+            </div>
+            <div class="slider-group">
+              <label><span>飽和度 (Saturation)</span><span>{{ editor.saturation }}%</span></label>
+              <input type="range" min="0" max="200" v-model.number="editor.saturation" />
+            </div>
+            <div class="slider-group">
+              <label><span>色相 (Hue)</span><span>{{ editor.hue }}°</span></label>
+              <input type="range" min="-180" max="180" v-model.number="editor.hue" />
+            </div>
+            <hr style="border:none; border-top:1px solid var(--line); margin:18px 0;" />
+            <div class="form-field">
+              <label>作品標題</label>
+              <input type="text" v-model="editorMeta.title" placeholder="例如：午後窗邊的咖啡光影" />
+            </div>
+            <div class="form-field">
+              <label>主題分類</label>
+              <select v-model="editorMeta.category">
+                <option value="景色">景色</option>
+                <option value="食物">食物</option>
+                <option value="動物">動物</option>
+                <option value="人物">人物</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label>小日記／語錄</label>
+              <textarea rows="3" v-model="editorMeta.diary" placeholder="寫下當下的光線、氣味與心情..."></textarea>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:10px; margin-top:16px;">
+              <button class="btn" :disabled="!editorImageSrc" @click="exportEditedImage">匯出下載原解析度照片</button>
+              <template v-if="editingWorkId">
+                <button class="btn btn-primary" :disabled="!editorImageSrc" @click="publishWork('overwrite')">覆蓋原作品</button>
+                <button class="btn btn-sage" :disabled="!editorImageSrc" @click="publishWork('new')">另存為新作品</button>
+              </template>
+              <button v-else class="btn btn-primary" :disabled="!editorImageSrc" @click="publishWork('new')">發布作品</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. 我的 -->
+      <section v-show="currentPage === 'profile'" class="container" style="padding: 36px 0 90px;">
+        <h2 class="section-title serif">我的手札空間</h2>
+        <p class="section-sub">管理創作者資料、累積色彩盤與已發布作品紀錄（已啟用瀏覽器雙重備份與手動備份匯出／還原）。</p>
+        <div class="profile-card">
+          <div>
+            <h3 class="serif" style="margin-bottom:12px;">創作者資料</h3>
+            <div class="form-field">
+              <label>創作者名稱</label>
+              <input type="text" v-model="profile.name" />
+            </div>
+            <div class="form-field">
+              <label>稱號</label>
+              <input type="text" v-model="profile.title" />
+            </div>
+            <div class="form-field">
+              <label>簡介</label>
+              <textarea rows="3" v-model="profile.bio"></textarea>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn btn-primary" @click="saveProfile(false)">儲存個人資料</button>
+              <button class="btn" @click="downloadBackup">下載備份檔</button>
+              <label class="btn" style="cursor:pointer;">
+                還原備份
+                <input type="file" accept=".json" style="display:none;" @change="onRestoreFile" />
+              </label>
+            </div>
+          </div>
+          <div>
+            <h3 class="serif" style="margin-bottom:12px;">累積個人色彩盤（{{ profile.personalPalette.length }}）</h3>
+            <div v-if="profile.personalPalette.length === 0" style="color:var(--ink-muted); font-size:0.9rem;">
+              尚未收集任何色彩，快到「今日色盤」或「調色遊戲」收藏喜歡的色票吧。
+            </div>
+            <div v-else style="display:flex; flex-wrap:wrap; gap:10px;">
+              <div v-for="(item, idx) in profile.personalPalette" :key="idx"
+                style="display:flex; align-items:center; gap:8px; background:var(--bg-paper); padding:6px 10px; border-radius:10px; border:1px solid var(--line);">
+                <span style="width:20px;height:20px;border-radius:6px;display:inline-block;" :style="{ background: item.hex }"></span>
+                <span style="font-size:0.8rem;">{{ item.name || item.hex }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
+          <h3 class="serif">已發布作品管理（{{ works.length }}）</h3>
+          <div style="display:flex; gap:10px;">
+            <button class="btn" :disabled="selectedWorkIds.length !== 1" @click="editSelectedWork">修改選取作品</button>
+            <button class="btn btn-danger" :disabled="selectedWorkIds.length === 0" @click="batchDeleteWorks">
+              批次刪除（{{ selectedWorkIds.length }}）
+            </button>
+          </div>
+        </div>
+        <div v-if="works.length === 0" style="color:var(--ink-muted); padding:28px 0;">尚未發布任何作品。</div>
+        <div v-else class="works-grid-8">
+          <div v-for="work in works" :key="work.id" class="work-card">
+            <label style="position:absolute; top:10px; right:10px; z-index:4; background:rgba(255,255,255,0.9); padding:4px 8px; border-radius:8px; cursor:pointer; font-size:0.8rem;">
+              <input type="checkbox" :value="work.id" v-model="selectedWorkIds" /> 選取
+            </label>
+            <img :src="work.image" :alt="work.title" class="work-thumb protected-img" @click="openLightbox(work)" />
+            <div class="swatch-bar-5">
+              <span v-for="(c, i) in work.palette" :key="i" :style="{ background: c }"></span>
+            </div>
+            <div class="work-meta">
+              <div class="title">{{ work.title }}</div>
+              <div class="info"><span>{{ work.category }}</span><span>{{ work.date }}</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 雙欄動態比例作品瀏覽燈箱 -->
+    <div v-if="activeWork" class="modal-backdrop" @click.self="activeWork = null">
+      <div class="lightbox-dialog">
+        <button class="modal-close" @click="activeWork = null">✕</button>
+        <div class="lightbox-photo-col">
+          <img :src="activeWork.image" :alt="activeWork.title" class="protected-img" />
+        </div>
+        <div class="lightbox-info-col">
+          <div>
+            <div style="font-size:0.8rem; color:var(--ink-muted); margin-bottom:6px;">
+              {{ activeWork.date }} · {{ activeWork.category }} · {{ activeWork.author }}
+            </div>
+            <h2 class="serif" style="font-size:1.45rem; margin-bottom:14px;">{{ activeWork.title }}</h2>
+            <p style="font-size:0.94rem; white-space:pre-wrap; margin-bottom:22px;">{{ activeWork.diary || '（作者未留下文字日記）' }}</p>
+            <div style="margin-bottom:16px;">
+              <div style="font-size:0.82rem; color:var(--ink-muted); margin-bottom:8px;">專屬五色色盤</div>
+              <div style="display:flex; height:48px; border-radius:10px; overflow:hidden; box-shadow:0 4px 12px rgba(0,0,0,0.08);">
+                <div v-for="(hex, i) in activeWork.palette" :key="i" :style="{ flex:1, background:hex }" :title="hex" @click="copyHex(hex)"></div>
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--ink-muted); margin-top:6px;">
+                <span v-for="(hex, i) in activeWork.palette" :key="i">{{ hex }}</span>
+              </div>
+            </div>
+            <div class="pill">色系：{{ activeWork.tone }}</div>
+          </div>
+          <div style="margin-top:24px; display:flex; justify-content:space-between; align-items:center;">
+            <button class="btn" @click="toggleFavorite(activeWork.id)">
+              {{ isFav(activeWork.id) ? '❤️ 已收藏' : '🤍 加入收藏' }}
+            </button>
+          </div>
+        </div>
       </div>
-      <p class="intro-line">以色彩串起照片，把回憶收進故事裡；生活在此被記錄，美好時光得以停留。</p>
-      <article class="paper-card concept-card">
-        <div class="section-heading"><h2>關於色日記 · 網站理念與說明</h2><span>Concept &amp; How It Works</span></div>
-        <p>我相信每一張照片都藏著當下的光影溫度與情緒色彩。「留色手札 Huefolio」將影像、色票與日記溫柔交織，讓色彩成為檢索記憶與連結故事的線索——在這裡留住日常、心情與每一段值得被記得的美好時光。</p>
-        <div class="concept-grid"><div><b>01 · 色彩萃取與故事</b><p>自動解析照片最具代表性的五組色票，搭配文字日記記錄每段光影背後的日常。</p></div><div><b>02 · 情緒與調色靈感</b><p>透過「今日色盤」與「調色遊戲」親手混出心儀色調，比對 Pantone 色票並探索相似作品。</p></div><div><b>03 · 打造個人色彩庫</b><p>在「發布/修圖」微調光影後發布作品，逐步累積屬於你的個人色彩盤與攝影集。</p></div></div>
-      </article>
-      <article class="recent-panel"><div class="section-heading"><h2>最新光影拾遺 <em>· Recent Works</em></h2><a class="text-link" href="#explore">前往探索全部作品 →</a></div><p class="muted">點擊作品卡片，閱讀這則色彩日記的完整光影故事。</p><div class="work-grid" id="homeWorks"></div></article>
-    </section>
+    </div>
 
-    <section id="explore" class="page-section">
-      <div class="page-title"><h2>探索照片集</h2><p>透過多元分類與色彩篩選，發掘不同主題與創作者的色票故事。</p></div>
-      <div class="filter-bar"><label>顯示方式 <select id="categoryFilter"><option value="全部">全部照片</option><option>景色</option><option>日常</option><option>人像</option></select></label><label>搜尋作品 <input id="searchWorks" placeholder="輸入作品名稱或創作者" /></label></div>
-      <div class="work-grid explore-grid" id="exploreWorks"></div>
-    </section>
-
-    <section id="palette" class="page-section">
-      <div class="page-title"><h2>今天的色盤</h2><p id="todayDate">每天都不一樣・依照你的心情選一組顏色</p></div>
-      <div class="soft-panel palette-panel">
-        <div class="choice-row"><strong>今天的心情</strong><div class="chips" data-choice="mood"><button class="chip selected">開心</button><button class="chip">平靜</button><button class="chip">憂鬱</button><button class="chip">浪漫</button></div></div>
-        <div class="choice-row"><strong>今天的天氣</strong><div class="chips" data-choice="weather"><button class="chip selected">晴</button><button class="chip">雨</button><button class="chip">陰</button><button class="chip">夜</button></div></div>
-        <p class="muted">依日期、心情與天氣生成三組專屬色盤，點選一組：</p>
-        <div class="palette-options" id="paletteOptions"></div>
-        <div class="selected-palette"><div class="section-heading"><h3>我的今日色盤</h3><button id="copyPalette" class="secondary-button">複製色碼</button></div><div class="swatches large-swatches" id="selectedSwatches"></div></div>
+    <div v-if="alertMessage" class="modal-backdrop" @click.self="alertMessage = ''">
+      <div class="alert-box">
+        <p style="margin-bottom:18px;">{{ alertMessage }}</p>
+        <button class="btn btn-primary" @click="alertMessage = ''">知道了</button>
       </div>
-    </section>
+    </div>
+  </div>
 
-    <section id="studio" class="page-section">
-      <div class="page-title"><h2>顏料調色畫室</h2><p>玩法說明：先點選木質調色盤上的顏料，再到下方畫布按住滑鼠左鍵塗抹；點選下一個顏色即可繼續疊色。</p></div>
-      <div class="studio-stage">
-        <div class="studio-top"><div class="wood-palette"><div class="thumb-hole"></div><div class="paint-dabs" id="paintDabs"></div></div><div class="paintbox-teaser"><div class="paintbox-illustration" id="openPaintbox"><span>WATERCOLOR</span><b>水彩顏料箱</b><small>點擊打開收納箱 ↗</small></div><p>若調色盤上的 6 色沒有喜歡的顏色，可打開顏料箱挑選更多顏料。</p></div></div>
-        <div class="easel"><div class="easel-board"><canvas id="paintCanvas" width="792" height="460"></canvas><div class="canvas-hint" id="canvasHint">🎨 選擇一個顏色，開始在畫布上創作</div></div><div class="easel-shelf"></div></div>
-        <div class="brush-controls"><div><span class="current-color" id="currentColor"></span><span id="currentPaintName">尚未選擇顏料</span><input id="brushSize" type="range" min="3" max="48" value="18" aria-label="筆刷大小" /></div><button class="secondary-button" id="clearCanvas">↻ 重新畫一幅</button></div>
-        <div class="mix-result"><div><span class="muted">混色預覽</span><strong id="mixHex">#F2ECE1</strong></div><div class="mix-preview" id="mixPreview"></div><button class="secondary-button" id="useMixedColor">加入調色盤</button></div>
-      </div>
-    </section>
-
-    <section id="edit" class="page-section">
-      <div class="page-title"><h2>發布／修圖</h2><p>上傳你的照片或選用範例照片進行調色與發布，拖曳中間滑桿比較修圖前後的差異。</p></div>
-      <div class="soft-panel editor-panel">
-        <div class="upload-row"><label class="upload-button">選擇檔案<input id="photoUpload" type="file" accept="image/*" hidden /></label><span id="fileName">尚未選擇照片</span></div>
-        <label class="full-select">範例照片<select id="samplePhoto"><option value="coast">黃昏海岸</option><option value="none">空白畫布</option></select></label>
-        <div class="compare-view" id="compareView"><div class="compare-before" id="compareBefore"></div><div class="compare-after" id="compareAfter"></div><div class="compare-line" id="compareLine"></div><span class="compare-label before-label">修圖前</span><span class="compare-label after-label">修圖後</span></div>
-        <label class="compare-range">拖曳比較 <input id="compareRange" type="range" min="0" max="100" value="50" /></label>
-        <div class="ratio-row"><span>裁切比例</span><button class="chip selected" data-ratio="free">自由框選</button><button class="chip" data-ratio="1 / 1">1:1 正方</button><button class="chip" data-ratio="4 / 3">4:3 橫向</button><button class="chip" data-ratio="3 / 4">3:4 直向</button><button class="chip" data-ratio="16 / 9">16:9 寬幅</button><button class="chip" data-ratio="9 / 16">9:16 直幅</button></div>
-        <div class="adjustments"><label>曝光 <input type="range" min="-50" max="50" value="0" data-adjust="brightness" /><output>0</output></label><label>對比 <input type="range" min="-50" max="50" value="0" data-adjust="contrast" /><output>0</output></label><label>飽和 <input type="range" min="-50" max="50" value="0" data-adjust="saturate" /><output>0</output></label><label>色相 <input type="range" min="-60" max="60" value="0" data-adjust="hue" /><output>0</output></label></div>
-        <div class="publish-card"><div class="publish-fields"><input id="photoTitle" placeholder="為這張照片取個名字…" /><select id="photoCategory"><option>景色</option><option>日常</option><option>人像</option></select></div><textarea id="photoStory" placeholder="寫一小段光影日記或故事…"></textarea><div class="publish-actions"><button class="secondary-button" id="resetAdjust">重設參數</button><button class="secondary-button" id="deletePhoto">刪除照片</button><button class="secondary-button" id="downloadPhoto">匯出照片</button><button class="primary-button" id="publishPhoto">發布並加入我的相簿</button></div><p class="status-message" id="publishStatus" aria-live="polite"></p></div>
-      </div>
-    </section>
-
-    <section id="profile" class="page-section">
-      <div class="page-title"><h2>個人檔案</h2><p>編輯你的個人介紹，收藏每一段值得記錄的色彩故事。</p></div>
-      <div class="paper-card profile-card"><div class="avatar">H</div><div class="profile-fields"><label>你的名稱<input id="profileName" value="小海" maxlength="18" /></label><label>個人簡介<textarea id="profileBio">用照片收藏日常，用色彩記錄心情。</textarea></label><button class="primary-button" id="saveProfile">儲存個人資料</button><span class="muted" id="profileStatus"></span></div></div>
-      <div class="section-heading album-heading"><h2>我的相簿</h2><span id="albumCount">1 件作品</span></div><div class="work-grid" id="myWorks"></div>
-    </section>
-  </main>
-
-  <div class="modal-backdrop" id="detailModal" aria-hidden="true"><article class="detail-modal"><button class="modal-close" data-close="detailModal" aria-label="關閉">×</button><img src="public/assets/coast.png" alt="黃昏海岸" /><div class="detail-copy"><h2 id="detailTitle">黃昏海岸</h2><p class="muted">創作者：小海　·　景色 · 2026-12-15</p><div class="story-box"><small>光影手札</small><p id="detailStory">傍晚在港邊散步，天空從紫紅慢慢燒成橘金，海面跟著換了顏色。</p></div><small>萃取色票（5 色）</small><div class="swatches detail-swatches" id="detailSwatches"></div><button class="primary-button" id="favoriteWork">♡ 收藏作品</button></div></article></div>
-
-  <div class="modal-backdrop" id="paintboxModal" aria-hidden="true"><article class="paintbox-modal"><div class="paintbox-header"><div><h2>🎨 水彩顏料條收納箱</h2><p>將鼠標移至顏料條檢視色名，點擊即可讓畫筆吸色</p></div><button class="secondary-button" data-close="paintboxModal">關閉盒蓋</button></div><div class="paint-tubes" id="paintTubes"></div></article></div>
-
-  <footer>HUEFOLIO · Color Palette &amp; Visual Keepsake</footer>
-  <script src="script.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
