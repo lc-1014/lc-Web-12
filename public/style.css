@@ -90,7 +90,7 @@ h1, h2, h3, .serif { font-family: 'Noto Serif TC', serif; }
 .btn-danger { background: #C27B73; color: #fff; border-color: #C27B73; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 
-/* 首頁：寫實拍立得剪貼簿封面（支援強烈視差四散與進出場） */
+/* 首頁：寫實拍立得剪貼簿封面（確保圖片常駐顯示、滾動視差平順四散） */
 .hero-scrapbook {
   position: relative;
   width: 100%;
@@ -124,6 +124,7 @@ h1, h2, h3, .serif { font-family: 'Noto Serif TC', serif; }
   position: absolute;
   user-select: none;
   pointer-events: none;
+  opacity: 1;
   filter: drop-shadow(0 16px 26px rgba(55, 45, 35, 0.24));
   will-change: transform, opacity;
 }

@@ -1,36 +1,48 @@
 const { createApp } = Vue;
 const STORAGE_KEY = 'huefolio_local_backup_v1';
 
-// RYB 減法混色輔助函式（將 RGB 轉至近似 RYB，混色後再轉回 RGB）
-function rgbToRyb(r, g, b) {
-  r /= 255; g /= 255; b /= 255;
-  const w = Math.min(r, g, b);
-  r -= w; g -= w; b -= w;
-  const maxG = Math.max(r, g, b);
-  let y = Math.min(r, g);
-  r -= y; g -= y;
-  if (b > 0 && g > 0) { b /= 2; g /= 2; }
-  y += g; b += g;
-  const maxY = Math.max(r, y, b);
-  if (maxY > 0) { const n = maxG / maxY; r *= n; y *= n; b *= n; }
-  return { r: r + w, y: y + w, b: b + w };
-}
-
-function rybToRgb(r, y, b) {
-  const w = Math.min(r, y, b);
-  r -= w; y -= w; b -= w;
-  const maxY = Math.max(r, y, b);
-  let g = Math.min(y, b);
-  y -= g; b -= g;
-  if (b > 0 && g > 0) { b *= 2; g *= 2; }
-  r += y; g += y;
-  const maxG = Math.max(r, g, b);
-  if (maxG > 0) { const n = maxY / maxG; r *= n; g *= n; b *= n; }
-  return {
-    r: Math.round(Math.min(1, Math.max(0, r + w)) * 255),
-    g: Math.round(Math.min(1, Math.max(0, g + w)) * 255),
-    b: Math.round(Math.min(1, Math.max(0, b + w)) * 255)
+// 正確的 RYB 減法混色（藍+黃 -> 綠，紅+黃 -> 橘，紅+藍 -> 紫）
+function mixPigmentsRYB(rgbA, rgbB, ratioB = 0.35) {
+  // 簡化且穩定的顏料轉色輪邏輯：直接以紅/黃/藍三原色權重做減法插值
+  const toRyb = ({ r, g, b }) => {
+    const rn = r / 255, gn = g / 255, bn = b / 255;
+    const w = Math.min(rn, gn, bn);
+    let r1 = rn - w, g1 = gn - w, b1 = bn - w;
+    const mg = Math.max(r1, g1, b1);
+    let y1 = Math.min(r1, g1);
+    r1 -= y1; g1 -= y1;
+    if (b1 > 0 && g1 > 0) { b1 /= 2; g1 /= 2; }
+    y1 += g1; b1 += g1;
+    const my = Math.max(r1, y1, b1);
+    if (my > 0) { const n = mg / my; r1 *= n; y1 *= n; b1 *= n; }
+    return { r: r1, y: y1, b: b1, w };
   };
+
+  const toRgb = ({ r, y, b, w }) => {
+    let r1 = r, y1 = y, b1 = b;
+    const my = Math.max(r1, y1, b1);
+    let g1 = Math.min(y1, b1);
+    y1 -= g1; b1 -= g1;
+    if (b1 > 0 && g1 > 0) { b1 *= 2; g1 *= 2; }
+    r1 += y1; g1 += y1;
+    const mg = Math.max(r1, g1, b1);
+    if (mg > 0) { const n = my / mg; r1 *= n; g1 *= n; b1 *= n; }
+    return {
+      r: Math.round(Math.min(1, Math.max(0, r1 + w)) * 255),
+      g: Math.round(Math.min(1, Math.max(0, g1 + w)) * 255),
+      b: Math.round(Math.min(1, Math.max(0, b1 + w)) * 255)
+    };
+  };
+
+  const a = toRyb(rgbA);
+  const b = toRyb(rgbB);
+  const t = 1 - ratioB;
+  return toRgb({
+    r: a.r * t + b.r * ratioB,
+    y: a.y * t + b.y * ratioB,
+    b: a.b * t + b.b * ratioB,
+    w: a.w * t + b.w * ratioB
+  });
 }
 
 createApp({
@@ -68,10 +80,10 @@ createApp({
       brushColor: '#E3B448',
       brushColorName: '琥珀黃',
       basePaints: [
-        { name: '群青藍', hex: '#4F6D8A' },
-        { name: '琥珀黃', hex: '#E3B448' },
-        { name: '茜草紅', hex: '#C05A50' },
-        { name: '鼠尾草綠', hex: '#8FA395' },
+        { name: '群青藍', hex: '#3A6B9F' },
+        { name: '琥珀黃', hex: '#E5B83B' },
+        { name: '茜草紅', hex: '#C84B45' },
+        { name: '鼠尾草綠', hex: '#7FA385' },
         { name: '暖白', hex: '#F3ECE2' }
       ],
       extraPaints12: [
@@ -113,7 +125,6 @@ createApp({
         return true;
       });
     },
-    // 修正今日色盤：每個「心情 + 天氣」組合皆有獨特的莫蘭迪色盤
     todayPalette() {
       const { mood, weather } = this.todayState;
       const map = {
@@ -154,19 +165,19 @@ createApp({
       return `url("data:image/svg+xml,${svg}") 6 26, crosshair`;
     },
     mixProgress() {
-      return Math.min(100, Math.round((this.mixCount / 28) * 100));
+      return Math.min(100, Math.round((this.mixCount / 20) * 100));
     },
     mixedResult() {
       const hex = this.rgbToHex(this.mixedRGB.r, this.mixedRGB.g, this.mixedRGB.b);
       const pantones = [
-        { code: 'PANTONE 16-1432', name: '暖陶土橘', rgb: [194, 138, 109] },
-        { code: 'PANTONE 15-6315', name: '鼠尾草霧綠', rgb: [143, 163, 149] },
-        { code: 'PANTONE 16-4120', name: '靜謐霧藍', rgb: [143, 166, 181] },
+        { code: 'PANTONE 15-6315', name: '鼠尾草霧綠', rgb: [110, 150, 110] },
+        { code: 'PANTONE 16-1432', name: '暖陶土橘', rgb: [210, 130, 80] },
+        { code: 'PANTONE 16-4120', name: '靜謐霧藍', rgb: [90, 130, 165] },
         { code: 'PANTONE 14-1213', name: '燕麥暖沙', rgb: [216, 203, 184] },
         { code: 'PANTONE 15-1049', name: '琥珀蜂蜜', rgb: [227, 180, 72] },
-        { code: 'PANTONE 17-1532', name: '磚紅赤陶', rgb: [184, 107, 88] },
-        { code: 'PANTONE 17-3911', name: '藤紫霧灰', rgb: [140, 122, 148] },
-        { code: 'PANTONE 18-0521', name: '深松苔綠', rgb: [88, 111, 98] }
+        { code: 'PANTONE 17-1532', name: '磚紅赤陶', rgb: [184, 95, 78] },
+        { code: 'PANTONE 17-3911', name: '藤紫霧灰', rgb: [140, 110, 150] },
+        { code: 'PANTONE 18-0521', name: '深松苔綠', rgb: [75, 115, 85] }
       ];
       let best = pantones[0], minD = Infinity;
       for (const p of pantones) {
@@ -182,10 +193,22 @@ createApp({
   async mounted() {
     await this.fetchState();
     this.$nextTick(() => {
-      this.initHeroGSAP();
+      this.initHeroParallax();
     });
   },
   methods: {
+    // 圖片副檔名自動 fallback：若 .jpg 找不到會自動嘗試 .png / .jpeg
+    handleImgError(e) {
+      const img = e.target;
+      const step = parseInt(img.dataset.fallbackStep || '0', 10);
+      const src = img.getAttribute('src');
+      const base = src.replace(/\.(jpg|jpeg|png|webp)$/i, '');
+      const exts = ['.png', '.jpg', '.jpeg', '.webp'];
+      if (step < exts.length) {
+        img.dataset.fallbackStep = String(step + 1);
+        img.src = base + exts[step];
+      }
+    },
     syncLocalBackup() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ profile: this.profile, works: this.works }));
@@ -228,66 +251,48 @@ createApp({
       }
       this.currentPage = pageId;
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      if (pageId === 'home' && window.ScrollTrigger) {
-        this.$nextTick(() => ScrollTrigger.refresh());
+      if (pageId === 'home') {
+        this.$nextTick(() => this.updateParallaxTransform());
       }
     },
-    // 強化滾動視差：讓 6 個圖示往四周邊界大幅度散開、旋轉並淡出（向上滑回則重新聚攏）
-    initHeroGSAP() {
-      if (!window.gsap || !window.ScrollTrigger) return;
-      gsap.registerPlugin(ScrollTrigger);
+    // 改用原生 scroll 監聽計算平順的視差四散（不再使用 pin 導致滑滾輪圖瞬間消失）
+    initHeroParallax() {
+      this._onScrollParallax = () => this.updateParallaxTransform();
+      window.addEventListener('scroll', this._onScrollParallax, { passive: true });
+      this.updateParallaxTransform();
+    },
+    updateParallaxTransform() {
+      if (this.currentPage !== 'home') return;
+      const hero = this.$refs.heroSection;
+      if (!hero) return;
+      const h = hero.offsetHeight || 700;
+      const progress = Math.min(1, Math.max(0, window.scrollY / (h * 0.9)));
 
-      const items = [
-        { sel: '.item-camera',    x: -360, y: -260, rot: -22 },
-        { sel: '.item-pen',       x: -220, y:  300, rot:  42 },
-        { sel: '.item-stamp',     x: -340, y:  260, rot: -28 },
-        { sel: '.item-notebook',  x:  -60, y: -320, rot:  14 },
-        { sel: '.item-polaroid1', x:  320, y:  280, rot:  24 },
-        { sel: '.item-polaroid2', x:  380, y: -240, rot:  28 }
+      const configs = [
+        { sel: '.item-camera',    x: -280, y: -180, baseRot: -6,  dRot: -18 },
+        { sel: '.item-pen',       x: -180, y:  220, baseRot: 16,  dRot:  28 },
+        { sel: '.item-stamp',     x: -260, y:  190, baseRot: -8,  dRot: -20 },
+        { sel: '.item-notebook',  x:  -40, y: -220, baseRot: -3,  dRot:  12 },
+        { sel: '.item-polaroid1', x:  240, y:  210, baseRot:  5,  dRot:  18 },
+        { sel: '.item-polaroid2', x:  290, y: -170, baseRot:  8,  dRot:  20 }
       ];
 
-      // 進場動畫：從四周緩緩聚攏到剪貼簿中央
-      items.forEach((cfg, idx) => {
-        gsap.from(cfg.sel, {
-          x: cfg.x * 0.45,
-          y: cfg.y * 0.45,
-          opacity: 0,
-          scale: 0.88,
-          duration: 1.0,
-          delay: idx * 0.08,
-          ease: 'power3.out'
-        });
+      configs.forEach(c => {
+        const el = hero.querySelector(c.sel);
+        if (!el) return;
+        const tx = c.x * progress;
+        const ty = c.y * progress;
+        const rot = c.baseRot + c.dRot * progress;
+        const op = Math.max(0, 1 - progress * 0.92);
+        el.style.transform = `translate3d(${tx}px, ${ty}px, 0) rotate(${rot}deg)`;
+        el.style.opacity = String(op);
       });
 
-      // 滾動離場視差：往下滑動時固定封面一小段，各圖示大幅度往四周飛出並淡出
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: this.$refs.heroSection,
-          start: 'top top',
-          end: '+=110%',
-          scrub: 0.6,
-          pin: true,
-          anticipatePin: 1
-        }
-      });
-
-      items.forEach(cfg => {
-        tl.to(cfg.sel, {
-          x: cfg.x,
-          y: cfg.y,
-          rotation: cfg.rot,
-          opacity: 0,
-          scale: 1.08,
-          ease: 'none'
-        }, 0);
-      });
-
-      tl.to('.hero-center-copy', {
-        y: 60,
-        opacity: 0,
-        scale: 0.94,
-        ease: 'none'
-      }, 0);
+      const copy = hero.querySelector('.hero-center-copy');
+      if (copy) {
+        copy.style.transform = `translate3d(-50%, ${progress * 50}px, 0)`;
+        copy.style.opacity = String(Math.max(0, 1 - progress * 1.1));
+      }
     },
     handleGlobalContextMenu(e) {
       if (e.target.classList.contains('protected-img')) {
@@ -319,7 +324,7 @@ createApp({
       this.alertMessage = '已將今日色盤收進個人色彩盤。';
     },
 
-    // 修正 RYB 減法混色：真正透過 multiply 疊合並將混合結果計算為可見的暈染新色
+    // 修正 RYB 減法混色：真正將混合後的新顏色直接畫在畫布中心與筆跡上，不再只是覆蓋原本的顏色
     pickPaint(hex, name) { this.brushColor = hex; this.brushColorName = name; },
     startPaint(e) { this.isPainting = true; this.drawDot(e); },
     movePaint(e) { if (this.isPainting) this.drawDot(e); },
@@ -336,27 +341,19 @@ createApp({
         this.mixedRGB = { ...newRgb };
         this.hasPaintedOnce = true;
       } else {
-        const curRyb = rgbToRyb(this.mixedRGB.r, this.mixedRGB.g, this.mixedRGB.b);
-        const addRyb = rgbToRyb(newRgb.r, newRgb.g, newRgb.b);
-        const mixRyb = {
-          r: curRyb.r * 0.72 + addRyb.r * 0.28,
-          y: curRyb.y * 0.72 + addRyb.y * 0.28,
-          b: curRyb.b * 0.72 + addRyb.b * 0.28
-        };
-        this.mixedRGB = rybToRgb(mixRyb.r, mixRyb.y, mixRyb.b);
+        this.mixedRGB = mixPigmentsRYB(this.mixedRGB, newRgb, 0.32);
       }
 
       const ctx = canvas.getContext('2d');
-      ctx.save();
-      ctx.globalCompositeOperation = 'source-over';
       const blendedHex = this.rgbToHex(this.mixedRGB.r, this.mixedRGB.g, this.mixedRGB.b);
-      const grad = ctx.createRadialGradient(x, y, 4, x, y, 32);
-      grad.addColorStop(0, blendedHex + 'CC');
-      grad.addColorStop(0.65, this.brushColor + '66');
+      ctx.save();
+      const grad = ctx.createRadialGradient(x, y, 4, x, y, 44);
+      grad.addColorStop(0, blendedHex);
+      grad.addColorStop(0.55, blendedHex + 'CC');
       grad.addColorStop(1, blendedHex + '00');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(x, y, 32, 0, Math.PI * 2);
+      ctx.arc(x, y, 44, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
@@ -530,5 +527,8 @@ createApp({
     rgbToHex(r, g, b) {
       return '#' + [r, g, b].map(x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('').toUpperCase();
     }
+  },
+  beforeUnmount() {
+    if (this._onScrollParallax) window.removeEventListener('scroll', this._onScrollParallax);
   }
 }).mount('#app');

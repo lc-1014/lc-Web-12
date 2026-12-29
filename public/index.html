@@ -8,8 +8,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;600&family=Noto+Serif+TC:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
   <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 </head>
 <body>
   <div id="app" @contextmenu.prevent="handleGlobalContextMenu">
@@ -31,25 +29,25 @@
       <!-- 1. 首頁 -->
       <section v-show="currentPage === 'home'">
         <div class="hero-scrapbook" ref="heroSection">
-          <img src="img/07.jpeg" alt="背景紙張" class="hero-bg-paper protected-img" />
+          <img src="img/07.jpeg" alt="背景紙張" class="hero-bg-paper protected-img" @error="handleImgError" />
           <div class="scrap-stage">
             <div class="scrap-item item-camera">
-              <img src="img/01.jpg" alt="復古相機" class="protected-img" />
+              <img src="img/01.jpg" alt="復古相機" class="protected-img" @error="handleImgError" />
             </div>
             <div class="scrap-item item-pen">
-              <img src="img/02.png" alt="黃銅鋼筆" class="protected-img" />
+              <img src="img/02.png" alt="黃銅鋼筆" class="protected-img" @error="handleImgError" />
             </div>
             <div class="scrap-item item-stamp">
-              <img src="img/03.png" alt="木質印章" class="protected-img" />
+              <img src="img/03.png" alt="木質印章" class="protected-img" @error="handleImgError" />
             </div>
             <div class="scrap-item item-notebook">
-              <img src="img/04.jpg" alt="方格筆記本" class="protected-img" />
+              <img src="img/04.jpg" alt="方格筆記本" class="protected-img" @error="handleImgError" />
             </div>
             <div class="scrap-item item-polaroid1">
-              <img src="img/05.jpg" alt="夕陽草叢拍立得" class="protected-img" />
+              <img src="img/05.jpg" alt="夕陽草叢拍立得" class="protected-img" @error="handleImgError" />
             </div>
             <div class="scrap-item item-polaroid2">
-              <img src="img/06.jpg" alt="森林山景拍立得" class="protected-img" />
+              <img src="img/06.jpg" alt="森林山景拍立得" class="protected-img" @error="handleImgError" />
             </div>
             <div class="hero-center-copy">
               <h1 class="serif">留色手札 Huefolio</h1>
