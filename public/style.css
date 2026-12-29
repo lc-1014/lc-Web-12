@@ -48,7 +48,7 @@ h1, h2, h3, .serif { font-family: 'Noto Serif TC', serif; }
   justify-content: space-between;
   padding: 10px 22px;
   border-radius: 999px;
-  background: rgba(252, 249, 244, 0.84);
+  background: rgba(252, 249, 244, 0.86);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(226, 217, 204, 0.85);
@@ -90,38 +90,72 @@ h1, h2, h3, .serif { font-family: 'Noto Serif TC', serif; }
 .btn-danger { background: #C27B73; color: #fff; border-color: #C27B73; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 
-/* 首頁：寫實拍立得剪貼簿封面 */
+/* 首頁：寫實拍立得剪貼簿封面（支援強烈視差四散與進出場） */
 .hero-scrapbook {
-  position: relative; width: 100%; min-height: 92vh; overflow: hidden;
-  display: flex; align-items: center; justify-content: center; background: #F4EFE6;
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  min-height: 680px;
+  max-height: 980px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #F4EFE6;
+  margin-top: -88px;
+  padding-top: 88px;
 }
 .hero-bg-paper {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: cover; z-index: 1; pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+  pointer-events: none;
 }
 .scrap-stage {
-  position: relative; z-index: 2; width: min(1240px, 94vw);
-  height: min(760px, 84vh); margin-top: 24px;
+  position: relative;
+  z-index: 2;
+  width: min(1240px, 94vw);
+  height: min(740px, 84vh);
 }
 .scrap-item {
-  position: absolute; user-select: none; pointer-events: none;
-  filter: drop-shadow(0 16px 24px rgba(55, 45, 35, 0.22)); will-change: transform;
+  position: absolute;
+  user-select: none;
+  pointer-events: none;
+  filter: drop-shadow(0 16px 26px rgba(55, 45, 35, 0.24));
+  will-change: transform, opacity;
 }
-.scrap-item img { display: block; width: 100%; height: auto; border-radius: 6px; }
-.item-camera    { width: clamp(190px, 24vw, 320px); left: 2%; top: 10%; transform: rotate(-6deg); z-index: 4; }
-.item-pen       { width: clamp(70px, 8.5vw, 118px); left: 28%; top: 58%; transform: rotate(16deg); z-index: 6; }
-.item-stamp     { width: clamp(150px, 19vw, 245px); left: 7%; bottom: 4%; transform: rotate(-8deg); z-index: 5; }
-.item-notebook  { width: clamp(200px, 26vw, 340px); left: 34%; top: 14%; transform: rotate(-3deg); z-index: 3; }
-.item-polaroid1 { width: clamp(190px, 23vw, 305px); right: 18%; bottom: 6%; transform: rotate(5deg); z-index: 5; }
-.item-polaroid2 { width: clamp(180px, 22vw, 290px); right: 3%; top: 10%; transform: rotate(8deg); z-index: 4; }
+.scrap-item img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.item-camera    { width: clamp(190px, 23vw, 310px); left: 3%;  top: 8%;    transform: rotate(-6deg); z-index: 4; }
+.item-pen       { width: clamp(68px, 8vw, 112px);   left: 29%; top: 56%;   transform: rotate(16deg); z-index: 6; }
+.item-stamp     { width: clamp(145px, 18vw, 235px); left: 8%;  bottom: 5%; transform: rotate(-8deg); z-index: 5; }
+.item-notebook  { width: clamp(195px, 24vw, 325px); left: 36%; top: 12%;   transform: rotate(-3deg); z-index: 3; }
+.item-polaroid1 { width: clamp(185px, 22vw, 295px); right: 17%; bottom: 6%; transform: rotate(5deg); z-index: 5; }
+.item-polaroid2 { width: clamp(175px, 21vw, 280px); right: 3%;  top: 8%;    transform: rotate(8deg); z-index: 4; }
 
 .hero-center-copy {
-  position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%);
-  z-index: 8; text-align: center; background: rgba(252, 249, 244, 0.88);
-  padding: 18px 32px; border-radius: 20px; border: 1px solid var(--line);
-  backdrop-filter: blur(8px); box-shadow: var(--shadow-soft);
+  position: absolute;
+  left: 50%;
+  bottom: 7%;
+  transform: translateX(-50%);
+  z-index: 8;
+  text-align: center;
+  background: rgba(252, 249, 244, 0.9);
+  padding: 18px 34px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-soft);
+  white-space: nowrap;
 }
-.hero-center-copy h1 { font-size: clamp(1.65rem, 3vw, 2.4rem); letter-spacing: 0.14em; margin-bottom: 4px; }
+.hero-center-copy h1 { font-size: clamp(1.5rem, 3vw, 2.3rem); letter-spacing: 0.14em; margin-bottom: 4px; }
 .hero-center-copy p { font-size: 0.92rem; color: var(--ink-muted); letter-spacing: 0.08em; }
 
 /* 理念說明 */
@@ -268,4 +302,5 @@ h1, h2, h3, .serif { font-family: 'Noto Serif TC', serif; }
 @media (max-width: 640px) {
   .floating-nav { padding: 10px 14px; border-radius: 18px; flex-direction: column; gap: 8px; }
   .works-grid-8 { grid-template-columns: 1fr; }
+  .hero-center-copy { white-space: normal; width: 88%; }
 }

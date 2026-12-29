@@ -10,8 +10,6 @@ app.use(cors());
 app.use(express.json({ limit: '25mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// 支援 Render Persistent Disk（設定環境變數 DATA_DIR 即可掛載永久磁碟）
-// 若未設定則使用專案內 ./data 目錄
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const BACKUP_FILE = path.join(DATA_DIR, 'db.backup.json');
@@ -54,7 +52,6 @@ function readDB() {
 
 function writeDB(data) {
   const payload = JSON.stringify(data, null, 2);
-  // 原子寫入：先寫入暫存檔再覆蓋，避免寫入途中當機導致檔案損毀
   const tmpFile = DB_FILE + '.tmp';
   fs.writeFileSync(tmpFile, payload, 'utf-8');
   if (fs.existsSync(DB_FILE)) {
@@ -113,7 +110,6 @@ app.put('/api/profile', (req, res) => {
   res.json(db.profile);
 });
 
-// 匯出完整備份 JSON（防止免費方案重啟前手動備份）
 app.get('/api/backup', (req, res) => {
   const db = readDB();
   res.setHeader('Content-Type', 'application/json');
@@ -121,7 +117,6 @@ app.get('/api/backup', (req, res) => {
   res.send(JSON.stringify(db, null, 2));
 });
 
-// 匯入備份 JSON 還原
 app.post('/api/restore', (req, res) => {
   const body = req.body;
   if (!body || !Array.isArray(body.works) || !body.profile) {

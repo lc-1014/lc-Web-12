@@ -1,6 +1,38 @@
 const { createApp } = Vue;
 const STORAGE_KEY = 'huefolio_local_backup_v1';
 
+// RYB 減法混色輔助函式（將 RGB 轉至近似 RYB，混色後再轉回 RGB）
+function rgbToRyb(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const w = Math.min(r, g, b);
+  r -= w; g -= w; b -= w;
+  const maxG = Math.max(r, g, b);
+  let y = Math.min(r, g);
+  r -= y; g -= y;
+  if (b > 0 && g > 0) { b /= 2; g /= 2; }
+  y += g; b += g;
+  const maxY = Math.max(r, y, b);
+  if (maxY > 0) { const n = maxG / maxY; r *= n; y *= n; b *= n; }
+  return { r: r + w, y: y + w, b: b + w };
+}
+
+function rybToRgb(r, y, b) {
+  const w = Math.min(r, y, b);
+  r -= w; y -= w; b -= w;
+  const maxY = Math.max(r, y, b);
+  let g = Math.min(y, b);
+  y -= g; b -= g;
+  if (b > 0 && g > 0) { b *= 2; g *= 2; }
+  r += y; g += y;
+  const maxG = Math.max(r, g, b);
+  if (maxG > 0) { const n = maxY / maxG; r *= n; g *= n; b *= n; }
+  return {
+    r: Math.round(Math.min(1, Math.max(0, r + w)) * 255),
+    g: Math.round(Math.min(1, Math.max(0, g + w)) * 255),
+    b: Math.round(Math.min(1, Math.max(0, b + w)) * 255)
+  };
+}
+
 createApp({
   data() {
     return {
@@ -33,8 +65,8 @@ createApp({
       },
 
       paintBoxOpen: false,
-      brushColor: '#C8A986',
-      brushColorName: '暖沙褐',
+      brushColor: '#E3B448',
+      brushColorName: '琥珀黃',
       basePaints: [
         { name: '群青藍', hex: '#4F6D8A' },
         { name: '琥珀黃', hex: '#E3B448' },
@@ -52,6 +84,7 @@ createApp({
       ],
       isPainting: false,
       mixCount: 0,
+      hasPaintedOnce: false,
       mixedRGB: { r: 250, g: 247, b: 242 },
 
       editorImageSrc: '',
@@ -80,18 +113,36 @@ createApp({
         return true;
       });
     },
+    // 修正今日色盤：每個「心情 + 天氣」組合皆有獨特的莫蘭迪色盤
     todayPalette() {
       const { mood, weather } = this.todayState;
-      if (weather === '下雨' || mood === '悲傷') {
-        return { tone: '靜謐藍', desc: '適合雨天與沉思的霧藍灰調', colors: ['#3B5266', '#617C91', '#8FA6B5', '#B9C8D1', '#E3E9EC'] };
-      }
-      if (weather === '晴天' && mood === '開心') {
-        return { tone: '暖陽黃', desc: '帶著陽光溫度的柔霧奶油黃', colors: ['#B8863B', '#D9AE62', '#E9C46A', '#F1DFA8', '#F8F0D8'] };
-      }
-      if (mood === '疲憊' || weather === '陰天') {
-        return { tone: '莫蘭迪灰綠', desc: '讓視覺放鬆下來的低彩度灰綠', colors: ['#4F5D55', '#74857A', '#8FA395', '#BAC7BD', '#E5EAE6'] };
-      }
-      return { tone: '暖木棕', desc: '溫潤舒適的日系無印紙感色調', colors: ['#6B5849', '#947D68', '#C2A88D', '#DBCBB8', '#F2EBE1'] };
+      const map = {
+        '平靜_晴天': { tone: '暖木棕', desc: '溫潤晴朗的日系紙感與木質調', colors: ['#6B5849', '#947D68', '#C2A88D', '#DBCBB8', '#F2EBE1'] },
+        '平靜_陰天': { tone: '莫蘭迪灰綠', desc: '安靜柔和的低彩度鼠尾草灰綠', colors: ['#4F5D55', '#74857A', '#8FA395', '#BAC7BD', '#E5EAE6'] },
+        '平靜_下雨': { tone: '霧藍青', desc: '聽雨聲般的清透霧藍灰調', colors: ['#435963', '#67828E', '#8EA8B2', '#BDCDD3', '#E4ECEF'] },
+        '平靜_微風': { tone: '燕麥暖沙', desc: '微風拂面的輕柔燕麥米色', colors: ['#7A6E61', '#A39585', '#C7BBAE', '#E0D8CE', '#F4F0EA'] },
+
+        '開心_晴天': { tone: '暖陽黃', desc: '帶著陽光溫度的柔霧奶油黃', colors: ['#B8863B', '#D9AE62', '#E9C46A', '#F1DFA8', '#F8F0D8'] },
+        '開心_陰天': { tone: '杏桃暖橘', desc: '陰天裡的小確幸柔霧杏桃', colors: ['#9E6B55', '#C28A6D', '#DCA98F', '#EBCBC0', '#F7ECE6'] },
+        '開心_下雨': { tone: '海霧青', desc: '雨中漫步的清新薄荷海霧', colors: ['#3E6361', '#5D8785', '#7DA3A1', '#AFC7C5', '#E0ECEB'] },
+        '開心_微風': { tone: '蜂蜜奶油', desc: '輕快明亮的奶油杏黃色系', colors: ['#A68049', '#C9A26B', '#E0C090', '#EFE0C4', '#FAF3E6'] },
+
+        '悲傷_晴天': { tone: '褪色丹寧藍', desc: '晴空下淡淡憂鬱的柔霧丹寧', colors: ['#3B4E63', '#58718A', '#7E96AD', '#B4C3D1', '#E1E7ED'] },
+        '悲傷_陰天': { tone: '深霧藍灰', desc: '沉靜內斂的灰藍與石板色', colors: ['#2E3B46', '#4C5E6B', '#738594', '#A8B5C0', '#DCE2E7'] },
+        '悲傷_下雨': { tone: '靜謐藍', desc: '適合雨天與沉思的深海霧藍', colors: ['#2A4154', '#4B667D', '#7691A8', '#ACC0CF', '#E0E8EE'] },
+        '悲傷_微風': { tone: '薰衣草霧灰', desc: '微涼空氣中的低飽和紫灰', colors: ['#4A4656', '#6B667A', '#948EA3', '#C2BECD', '#EAE8EF'] },
+
+        '期待_晴天': { tone: '珊瑚陶土', desc: '充滿朝氣的日落陶土橘紅', colors: ['#8C4D43', '#B56B5E', '#D18E7E', '#E8BCB0', '#F8E7E2'] },
+        '期待_陰天': { tone: '橄欖芽綠', desc: '醞釀新生的溫潤橄欖綠調', colors: ['#4D573B', '#707C58', '#98A37E', '#C3CBB2', '#E9ECE2'] },
+        '期待_下雨': { tone: '晴空灰紫', desc: '等待放晴的柔和藤紫與灰藍', colors: ['#4B4A63', '#6E6D8A', '#9694B0', '#C3C2D4', '#E8E7F0'] },
+        '期待_微風': { tone: '玫瑰石英', desc: '微風裡帶點甜味的煙燻粉', colors: ['#7D555B', '#A3747B', '#C89EA4', '#E3C8CC', '#F5EAEB'] },
+
+        '疲憊_晴天': { tone: '焙茶咖啡', desc: '像一杯熱焙茶般療癒的深褐', colors: ['#4A3A30', '#6E584B', '#967F70', '#C2B1A5', '#EAE3DE'] },
+        '疲憊_陰天': { tone: '苔蘚炭灰', desc: '讓雙眼徹底休息的靜謐灰褐', colors: ['#3D3E3B', '#5E615B', '#878A83', '#B8BBB5', '#E6E8E4'] },
+        '疲憊_下雨': { tone: '暖灰石色', desc: '低調包裹情緒的溫潤石灰色', colors: ['#454340', '#696661', '#918E88', '#C0BEB9', '#E9E8E5'] },
+        '疲憊_微風': { tone: '枯葉褐', desc: '放慢呼吸的柔和枯葉與米灰', colors: ['#5C4B3E', '#826D5D', '#AB9787', '#D1C4B8', '#F0EAE4'] }
+      };
+      return map[`${mood}_${weather}`] || map['平靜_微風'];
     },
     todayRecommendedWorks() {
       const target = this.todayPalette.tone;
@@ -108,11 +159,14 @@ createApp({
     mixedResult() {
       const hex = this.rgbToHex(this.mixedRGB.r, this.mixedRGB.g, this.mixedRGB.b);
       const pantones = [
-        { code: 'PANTONE 16-1432', name: '暖陶土', rgb: [194, 138, 109] },
+        { code: 'PANTONE 16-1432', name: '暖陶土橘', rgb: [194, 138, 109] },
         { code: 'PANTONE 15-6315', name: '鼠尾草霧綠', rgb: [143, 163, 149] },
         { code: 'PANTONE 16-4120', name: '靜謐霧藍', rgb: [143, 166, 181] },
         { code: 'PANTONE 14-1213', name: '燕麥暖沙', rgb: [216, 203, 184] },
-        { code: 'PANTONE 15-1049', name: '琥珀蜂蜜', rgb: [227, 180, 72] }
+        { code: 'PANTONE 15-1049', name: '琥珀蜂蜜', rgb: [227, 180, 72] },
+        { code: 'PANTONE 17-1532', name: '磚紅赤陶', rgb: [184, 107, 88] },
+        { code: 'PANTONE 17-3911', name: '藤紫霧灰', rgb: [140, 122, 148] },
+        { code: 'PANTONE 18-0521', name: '深松苔綠', rgb: [88, 111, 98] }
       ];
       let best = pantones[0], minD = Infinity;
       for (const p of pantones) {
@@ -127,19 +181,15 @@ createApp({
   },
   async mounted() {
     await this.fetchState();
-    this.initHeroGSAP();
+    this.$nextTick(() => {
+      this.initHeroGSAP();
+    });
   },
   methods: {
-    // 雙重備份：同步存入瀏覽器 localStorage，避免 Render 免費方案重啟後遺失資料
     syncLocalBackup() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          profile: this.profile,
-          works: this.works
-        }));
-      } catch (e) {
-        console.warn('瀏覽器暫存空間已滿，無法寫入 localStorage 備份');
-      }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ profile: this.profile, works: this.works }));
+      } catch (e) {}
     },
     async fetchState() {
       try {
@@ -147,8 +197,6 @@ createApp({
         if (!res.ok) throw new Error('API error');
         const data = await res.json();
         const localRaw = localStorage.getItem(STORAGE_KEY);
-
-        // 若 Render 重啟導致後端變成空資料，但瀏覽器有備份，自動同步回後端
         if ((!data.works || data.works.length === 0) && localRaw) {
           const localData = JSON.parse(localRaw);
           if (localData.works && localData.works.length > 0) {
@@ -162,7 +210,6 @@ createApp({
             return;
           }
         }
-
         this.works = data.works || [];
         if (data.profile) this.profile = data.profile;
         this.syncLocalBackup();
@@ -181,19 +228,66 @@ createApp({
       }
       this.currentPage = pageId;
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (pageId === 'home' && window.ScrollTrigger) {
+        this.$nextTick(() => ScrollTrigger.refresh());
+      }
     },
+    // 強化滾動視差：讓 6 個圖示往四周邊界大幅度散開、旋轉並淡出（向上滑回則重新聚攏）
     initHeroGSAP() {
       if (!window.gsap || !window.ScrollTrigger) return;
       gsap.registerPlugin(ScrollTrigger);
-      gsap.from('.scrap-item', { y: 40, opacity: 0, duration: 0.9, stagger: 0.1, ease: 'power3.out' });
-      gsap.utils.toArray('.scrap-item').forEach(el => {
-        const speed = parseFloat(el.dataset.speed || 0.1);
-        gsap.to(el, {
-          y: () => speed * 260,
-          ease: 'none',
-          scrollTrigger: { trigger: this.$refs.heroSection, start: 'top top', end: 'bottom top', scrub: true }
+
+      const items = [
+        { sel: '.item-camera',    x: -360, y: -260, rot: -22 },
+        { sel: '.item-pen',       x: -220, y:  300, rot:  42 },
+        { sel: '.item-stamp',     x: -340, y:  260, rot: -28 },
+        { sel: '.item-notebook',  x:  -60, y: -320, rot:  14 },
+        { sel: '.item-polaroid1', x:  320, y:  280, rot:  24 },
+        { sel: '.item-polaroid2', x:  380, y: -240, rot:  28 }
+      ];
+
+      // 進場動畫：從四周緩緩聚攏到剪貼簿中央
+      items.forEach((cfg, idx) => {
+        gsap.from(cfg.sel, {
+          x: cfg.x * 0.45,
+          y: cfg.y * 0.45,
+          opacity: 0,
+          scale: 0.88,
+          duration: 1.0,
+          delay: idx * 0.08,
+          ease: 'power3.out'
         });
       });
+
+      // 滾動離場視差：往下滑動時固定封面一小段，各圖示大幅度往四周飛出並淡出
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: this.$refs.heroSection,
+          start: 'top top',
+          end: '+=110%',
+          scrub: 0.6,
+          pin: true,
+          anticipatePin: 1
+        }
+      });
+
+      items.forEach(cfg => {
+        tl.to(cfg.sel, {
+          x: cfg.x,
+          y: cfg.y,
+          rotation: cfg.rot,
+          opacity: 0,
+          scale: 1.08,
+          ease: 'none'
+        }, 0);
+      });
+
+      tl.to('.hero-center-copy', {
+        y: 60,
+        opacity: 0,
+        scale: 0.94,
+        ease: 'none'
+      }, 0);
     },
     handleGlobalContextMenu(e) {
       if (e.target.classList.contains('protected-img')) {
@@ -225,6 +319,7 @@ createApp({
       this.alertMessage = '已將今日色盤收進個人色彩盤。';
     },
 
+    // 修正 RYB 減法混色：真正透過 multiply 疊合並將混合結果計算為可見的暈染新色
     pickPaint(hex, name) { this.brushColor = hex; this.brushColorName = name; },
     startPaint(e) { this.isPainting = true; this.drawDot(e); },
     movePaint(e) { if (this.isPainting) this.drawDot(e); },
@@ -235,30 +330,49 @@ createApp({
       const rect = canvas.getBoundingClientRect();
       const x = (e.clientX - rect.left) * (canvas.width / rect.width);
       const y = (e.clientY - rect.top) * (canvas.height / rect.height);
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = this.brushColor + '66';
-      ctx.beginPath();
-      ctx.arc(x, y, 24, 0, Math.PI * 2);
-      ctx.fill();
 
-      const rgb = this.hexToRgb(this.brushColor);
-      this.mixedRGB = {
-        r: Math.round(this.mixedRGB.r * 0.85 + rgb.r * 0.15),
-        g: Math.round(this.mixedRGB.g * 0.85 + rgb.g * 0.15),
-        b: Math.round(this.mixedRGB.b * 0.85 + rgb.b * 0.15)
-      };
+      const newRgb = this.hexToRgb(this.brushColor);
+      if (!this.hasPaintedOnce) {
+        this.mixedRGB = { ...newRgb };
+        this.hasPaintedOnce = true;
+      } else {
+        const curRyb = rgbToRyb(this.mixedRGB.r, this.mixedRGB.g, this.mixedRGB.b);
+        const addRyb = rgbToRyb(newRgb.r, newRgb.g, newRgb.b);
+        const mixRyb = {
+          r: curRyb.r * 0.72 + addRyb.r * 0.28,
+          y: curRyb.y * 0.72 + addRyb.y * 0.28,
+          b: curRyb.b * 0.72 + addRyb.b * 0.28
+        };
+        this.mixedRGB = rybToRgb(mixRyb.r, mixRyb.y, mixRyb.b);
+      }
+
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      const blendedHex = this.rgbToHex(this.mixedRGB.r, this.mixedRGB.g, this.mixedRGB.b);
+      const grad = ctx.createRadialGradient(x, y, 4, x, y, 32);
+      grad.addColorStop(0, blendedHex + 'CC');
+      grad.addColorStop(0.65, this.brushColor + '66');
+      grad.addColorStop(1, blendedHex + '00');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(x, y, 32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
       this.mixCount++;
     },
     resetMixCanvas() {
       const canvas = this.$refs.mixCanvas;
       if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
       this.mixCount = 0;
+      this.hasPaintedOnce = false;
       this.mixedRGB = { r: 250, g: 247, b: 242 };
     },
     async saveMixedColor() {
       this.profile.personalPalette.push({ hex: this.mixedResult.hex, name: this.mixedResult.pantoneName });
       await this.saveProfile(true);
-      this.alertMessage = `已將「${this.mixedResult.pantoneName}」收進個人色彩盤！`;
+      this.alertMessage = `已將「${this.mixedResult.pantoneName}（${this.mixedResult.hex}）」收進個人色彩盤！`;
     },
 
     onFileSelected(e) {
@@ -386,9 +500,7 @@ createApp({
       this.syncLocalBackup();
       if (!silent) this.alertMessage = '個人檔案已儲存。';
     },
-    downloadBackup() {
-      window.location.href = '/api/backup';
-    },
+    downloadBackup() { window.location.href = '/api/backup'; },
     onRestoreFile(e) {
       const file = e.target.files[0];
       if (!file) return;

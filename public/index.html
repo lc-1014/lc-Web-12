@@ -31,25 +31,25 @@
       <!-- 1. 首頁 -->
       <section v-show="currentPage === 'home'">
         <div class="hero-scrapbook" ref="heroSection">
-          <img src="images/07.jpeg" alt="背景紙張" class="hero-bg-paper protected-img" />
+          <img src="img/07.jpeg" alt="背景紙張" class="hero-bg-paper protected-img" />
           <div class="scrap-stage">
-            <div class="scrap-item item-camera" data-speed="-0.15">
-              <img src="images/01.jpg" alt="復古相機" class="protected-img" />
+            <div class="scrap-item item-camera">
+              <img src="img/01.jpg" alt="復古相機" class="protected-img" />
             </div>
-            <div class="scrap-item item-pen" data-speed="0.18">
-              <img src="images/02.png" alt="黃銅鋼筆" class="protected-img" />
+            <div class="scrap-item item-pen">
+              <img src="img/02.png" alt="黃銅鋼筆" class="protected-img" />
             </div>
-            <div class="scrap-item item-stamp" data-speed="-0.12">
-              <img src="images/03.png" alt="木質印章" class="protected-img" />
+            <div class="scrap-item item-stamp">
+              <img src="img/03.png" alt="木質印章" class="protected-img" />
             </div>
-            <div class="scrap-item item-notebook" data-speed="0.1">
-              <img src="images/04.jpg" alt="方格筆記本" class="protected-img" />
+            <div class="scrap-item item-notebook">
+              <img src="img/04.jpg" alt="方格筆記本" class="protected-img" />
             </div>
-            <div class="scrap-item item-polaroid1" data-speed="-0.2">
-              <img src="images/05.jpg" alt="夕陽草叢拍立得" class="protected-img" />
+            <div class="scrap-item item-polaroid1">
+              <img src="img/05.jpg" alt="夕陽草叢拍立得" class="protected-img" />
             </div>
-            <div class="scrap-item item-polaroid2" data-speed="0.14">
-              <img src="images/06.jpg" alt="森林山景拍立得" class="protected-img" />
+            <div class="scrap-item item-polaroid2">
+              <img src="img/06.jpg" alt="森林山景拍立得" class="protected-img" />
             </div>
             <div class="hero-center-copy">
               <h1 class="serif">留色手札 Huefolio</h1>
@@ -264,7 +264,7 @@
                 <div style="width:60px;height:60px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.15);" :style="{ background: mixedResult.hex }"></div>
                 <div>
                   <div style="font-weight:600;">已調出接近 {{ mixedResult.pantoneCode }} · {{ mixedResult.pantoneName }}</div>
-                  <div style="font-size:0.84rem; color:var(--ink-muted);">色碼：{{ mixedResult.hex }}（已依 RYB 減法混色完成）</div>
+                  <div style="font-size:0.84rem; color:var(--ink-muted);">混色結果色碼：{{ mixedResult.hex }}（已依 RYB 減法混色完成）</div>
                 </div>
               </div>
             </div>
