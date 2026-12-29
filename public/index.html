@@ -1,36 +1,98 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>留色手札 Huefolio</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body>
-<div id="app" v-cloak>
-<header><a href="#home" class="logo">留色手札 <small>Huefolio</small></a><nav><a v-for="(n,k) in pages" :href="'#'+k" :class="{on:page===k}">{{n}}</a></nav></header>
-<main>
-<section v-if="page==='home'" ref="home">
- <div class="cover"><img v-for="i in 6" :src="'img/0'+i+'.png'" :class="'p p'+i" alt="" draggable="false"><div class="title"><h1>HUEFOLIO</h1><p>Every photograph holds colors and stories.</p><p>Color Palette &amp; Visual Keepsake</p></div></div>
- <p class="lead">以色彩串起照片，把回憶收進故事裡；<br>生活在此被記錄，美好時光得以停留。</p>
- <div class="about"><h2>關於色日記</h2><div><p>每一張照片都藏著當下的光影溫度與情緒色彩。影像、色票與日記在這裡交織，讓色彩成為找回記憶的線索。</p>
- <dl><dt>色彩萃取與故事</dt><dd>自動取出五色色票，配上一段日記。</dd><dt>情緒與調色靈感</dt><dd>用今日色盤找到相近心情的作品。</dd><dt>打造個人色彩庫</dt><dd>收藏與發布，慢慢累積自己的顏色。</dd></dl></div></div>
- <template v-if="works.length"><h2>最新光影拾遺</h2><div class="grid"><card v-for="w in works.slice(0,8)" :key="w.id" :w="w" @click="open=w"></card></div></template>
-</section>
-<section v-if="page==='explore'"><h2>探索照片集</h2>
- <div class="bar"><select v-model="f.cat"><option value="">全部主題</option><option v-for="c in cats">{{c}}</option></select><input type="month" v-model="f.month" aria-label="發布月份"><input v-model="f.author" placeholder="搜尋作者"><label><input type="checkbox" v-model="f.fav"> 只看收藏</label></div>
- <div class="grid"><card v-for="w in list" :key="w.id" :w="w" @click="open=w"></card></div><p v-if="!list.length">沒有符合的作品。調整篩選，或到「發布／修圖」新增一張。</p></section>
-<section v-if="page==='today'"><h2>今天的色盤</h2><p>{{today}}</p>
- <div class="bar"><button v-for="(h,m) in moods" :class="{on:mood===m}" @click="mood=m;pick=null">{{m}}</button></div>
- <div class="bar"><button v-for="(s,t) in skies" :class="{on:sky===t}" @click="sky=t;pick=null">{{t}}</button></div>
- <button class="strip big" v-for="(p,i) in palettes" :class="{on:pick===i}" @click="pick=i" :aria-label="'色盤'+(i+1)"><i v-for="c in p" :style="{background:c}"></i></button>
- <p>沒有喜歡的顏色？之後可到「調色遊戲」親手調配。</p>
- <template v-if="pick!==null"><h3>相近色的作品</h3><div class="grid"><card v-for="w in similar" :key="w.id" :w="w" @click="open=w"></card></div><p v-if="!similar.length">還沒有相近色的作品。</p></template></section>
-<section v-if="page==='game'"><h2>調色遊戲</h2><p>顏料畫室製作中。</p></section>
-<section v-show="page==='edit'"><h2>發布／修圖</h2><input type="file" accept="image/jpeg,image/png,image/webp" @change="load" ref="file">
- <div class="editor" v-if="src"><div><div class="compare"><img :src="src" alt="修改前"><img :src="src" alt="修改後" :style="{filter,clipPath:'inset(0 0 0 '+split+'%)'}"></div><input type="range" v-model="split" aria-label="前後對比"><p class="ends"><span>修改前</span><span>修改後</span></p></div>
- <div class="form"><label v-for="(a,k) in adj">{{a[0]}} {{a[1]}}<input type="range" :min="k==='h'?-180:-50" :max="k==='h'?180:50" v-model.number="a[1]"></label>
- <input v-model="draft.title" placeholder="照片標題"><select v-model="draft.cat"><option v-for="c in cats">{{c}}</option></select><textarea v-model="draft.story" rows="4" placeholder="寫一小段光影日記"></textarea>
- <div class="bar"><button @click="download">匯出照片</button><button class="on" :disabled="busy" @click="publish">{{busy?'發布中':'發布'}}</button><button @click="reset">刪除照片</button></div></div></div></section>
-<section v-if="page==='me'"><h2>我的</h2><div class="form"><input v-model="me.name" placeholder="顯示名稱"><input v-model="me.tag" placeholder="稱號，例如：暮色攝影"><textarea v-model="me.bio" placeholder="個人介紹"></textarea><button class="on" @click="saveMe">儲存個人檔案</button></div>
- <h3>我的色彩盤</h3><div class="dots"><i v-for="c in myColors" :style="{background:c}" :title="c"></i></div><p v-if="!myColors.length">收藏或發布作品後，顏色會累積在這裡。</p>
- <h3>我發布的照片</h3><div class="grid"><div v-for="w in works.filter(w=>w.mine)" :key="w.id"><card :w="w" @click="open=w"></card><label><input type="checkbox" :value="w.id" v-model="sel"> 選取</label></div></div><button v-if="sel.length" @click="remove">刪除所選 {{sel.length}} 張</button></section>
-</main>
-<div class="box" v-if="open" @click.self="open=null"><article><img :src="open.image" :alt="open.title" @contextmenu.prevent @dragstart.prevent><div><h2>{{open.title}}</h2><p>{{open.author}}，{{open.date}}，{{open.cat}}</p><p class="story">{{open.story}}</p><div class="strip big"><i v-for="c in open.colors" :style="{background:c}"></i></div><p class="hex">{{open.colors.join('　')}}</p><div class="bar"><button @click="fav(open.id)">{{me.favs.includes(open.id)?'♥ 已收藏':'♡ 收藏'}}</button><button @click="open=null">關閉</button></div></div></article></div>
-</div>
-<script src="https://cdn.jsdelivr.net/npm/vue@3.4.38/dist/vue.global.prod.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script><script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
-<script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#faf7f2" />
+  <meta name="description" content="留色手札 Huefolio — 以色彩收藏照片與故事。" />
+  <title>留色手札 Huefolio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#home"><span>留色手札</span><small>Huefolio</small></a>
+    <nav aria-label="主要導覽">
+      <a href="#home" class="nav-link active">首頁</a><a href="#explore" class="nav-link">探索</a><a href="#palette" class="nav-link">今日色盤</a><a href="#studio" class="nav-link">調色遊戲</a><a href="#edit" class="nav-link">發布/修圖</a><a href="#profile" class="nav-link">我的</a>
+    </nav>
+    <button class="menu-toggle" aria-label="開啟選單">☰</button>
+  </header>
+
+  <main>
+    <section id="home" class="page-section home-section">
+      <div class="cover-track" id="coverTrack">
+        <div class="cover-art" id="coverArt">
+          <img class="cover-piece piece-back" src="public/assets/bbefa01a25ac8ef5.png" alt="" />
+          <img class="cover-piece piece-left" src="public/assets/581cc7e07a962407.png" alt="" />
+          <img class="cover-piece piece-bottom" src="public/assets/dd8757e4e8368239.png" alt="" />
+          <img class="cover-piece piece-right" src="public/assets/07e61c6c546f7bf5.png" alt="" />
+          <img class="cover-piece piece-small" src="public/assets/d900ce5affd30f1a.png" alt="" />
+          <img class="cover-piece piece-top" src="public/assets/0dd238ebeee1d68d.png" alt="" />
+          <img class="cover-piece piece-corner" src="public/assets/4618033221c617be.png" alt="" />
+          <div class="cover-title"><h1>HUEFOLIO</h1><p>Every photograph holds colors and stories.</p><small>Color Palette &amp; Visual Keepsake</small></div>
+        </div>
+        <button class="scroll-cue" id="scrollCue">↓　向下滾動探索</button>
+      </div>
+      <p class="intro-line">以色彩串起照片，把回憶收進故事裡；生活在此被記錄，美好時光得以停留。</p>
+      <article class="paper-card concept-card">
+        <div class="section-heading"><h2>關於色日記 · 網站理念與說明</h2><span>Concept &amp; How It Works</span></div>
+        <p>我相信每一張照片都藏著當下的光影溫度與情緒色彩。「留色手札 Huefolio」將影像、色票與日記溫柔交織，讓色彩成為檢索記憶與連結故事的線索——在這裡留住日常、心情與每一段值得被記得的美好時光。</p>
+        <div class="concept-grid"><div><b>01 · 色彩萃取與故事</b><p>自動解析照片最具代表性的五組色票，搭配文字日記記錄每段光影背後的日常。</p></div><div><b>02 · 情緒與調色靈感</b><p>透過「今日色盤」與「調色遊戲」親手混出心儀色調，比對 Pantone 色票並探索相似作品。</p></div><div><b>03 · 打造個人色彩庫</b><p>在「發布/修圖」微調光影後發布作品，逐步累積屬於你的個人色彩盤與攝影集。</p></div></div>
+      </article>
+      <article class="recent-panel"><div class="section-heading"><h2>最新光影拾遺 <em>· Recent Works</em></h2><a class="text-link" href="#explore">前往探索全部作品 →</a></div><p class="muted">點擊作品卡片，閱讀這則色彩日記的完整光影故事。</p><div class="work-grid" id="homeWorks"></div></article>
+    </section>
+
+    <section id="explore" class="page-section">
+      <div class="page-title"><h2>探索照片集</h2><p>透過多元分類與色彩篩選，發掘不同主題與創作者的色票故事。</p></div>
+      <div class="filter-bar"><label>顯示方式 <select id="categoryFilter"><option value="全部">全部照片</option><option>景色</option><option>日常</option><option>人像</option></select></label><label>搜尋作品 <input id="searchWorks" placeholder="輸入作品名稱或創作者" /></label></div>
+      <div class="work-grid explore-grid" id="exploreWorks"></div>
+    </section>
+
+    <section id="palette" class="page-section">
+      <div class="page-title"><h2>今天的色盤</h2><p id="todayDate">每天都不一樣・依照你的心情選一組顏色</p></div>
+      <div class="soft-panel palette-panel">
+        <div class="choice-row"><strong>今天的心情</strong><div class="chips" data-choice="mood"><button class="chip selected">開心</button><button class="chip">平靜</button><button class="chip">憂鬱</button><button class="chip">浪漫</button></div></div>
+        <div class="choice-row"><strong>今天的天氣</strong><div class="chips" data-choice="weather"><button class="chip selected">晴</button><button class="chip">雨</button><button class="chip">陰</button><button class="chip">夜</button></div></div>
+        <p class="muted">依日期、心情與天氣生成三組專屬色盤，點選一組：</p>
+        <div class="palette-options" id="paletteOptions"></div>
+        <div class="selected-palette"><div class="section-heading"><h3>我的今日色盤</h3><button id="copyPalette" class="secondary-button">複製色碼</button></div><div class="swatches large-swatches" id="selectedSwatches"></div></div>
+      </div>
+    </section>
+
+    <section id="studio" class="page-section">
+      <div class="page-title"><h2>顏料調色畫室</h2><p>玩法說明：先點選木質調色盤上的顏料，再到下方畫布按住滑鼠左鍵塗抹；點選下一個顏色即可繼續疊色。</p></div>
+      <div class="studio-stage">
+        <div class="studio-top"><div class="wood-palette"><div class="thumb-hole"></div><div class="paint-dabs" id="paintDabs"></div></div><div class="paintbox-teaser"><div class="paintbox-illustration" id="openPaintbox"><span>WATERCOLOR</span><b>水彩顏料箱</b><small>點擊打開收納箱 ↗</small></div><p>若調色盤上的 6 色沒有喜歡的顏色，可打開顏料箱挑選更多顏料。</p></div></div>
+        <div class="easel"><div class="easel-board"><canvas id="paintCanvas" width="792" height="460"></canvas><div class="canvas-hint" id="canvasHint">🎨 選擇一個顏色，開始在畫布上創作</div></div><div class="easel-shelf"></div></div>
+        <div class="brush-controls"><div><span class="current-color" id="currentColor"></span><span id="currentPaintName">尚未選擇顏料</span><input id="brushSize" type="range" min="3" max="48" value="18" aria-label="筆刷大小" /></div><button class="secondary-button" id="clearCanvas">↻ 重新畫一幅</button></div>
+        <div class="mix-result"><div><span class="muted">混色預覽</span><strong id="mixHex">#F2ECE1</strong></div><div class="mix-preview" id="mixPreview"></div><button class="secondary-button" id="useMixedColor">加入調色盤</button></div>
+      </div>
+    </section>
+
+    <section id="edit" class="page-section">
+      <div class="page-title"><h2>發布／修圖</h2><p>上傳你的照片或選用範例照片進行調色與發布，拖曳中間滑桿比較修圖前後的差異。</p></div>
+      <div class="soft-panel editor-panel">
+        <div class="upload-row"><label class="upload-button">選擇檔案<input id="photoUpload" type="file" accept="image/*" hidden /></label><span id="fileName">尚未選擇照片</span></div>
+        <label class="full-select">範例照片<select id="samplePhoto"><option value="coast">黃昏海岸</option><option value="none">空白畫布</option></select></label>
+        <div class="compare-view" id="compareView"><div class="compare-before" id="compareBefore"></div><div class="compare-after" id="compareAfter"></div><div class="compare-line" id="compareLine"></div><span class="compare-label before-label">修圖前</span><span class="compare-label after-label">修圖後</span></div>
+        <label class="compare-range">拖曳比較 <input id="compareRange" type="range" min="0" max="100" value="50" /></label>
+        <div class="ratio-row"><span>裁切比例</span><button class="chip selected" data-ratio="free">自由框選</button><button class="chip" data-ratio="1 / 1">1:1 正方</button><button class="chip" data-ratio="4 / 3">4:3 橫向</button><button class="chip" data-ratio="3 / 4">3:4 直向</button><button class="chip" data-ratio="16 / 9">16:9 寬幅</button><button class="chip" data-ratio="9 / 16">9:16 直幅</button></div>
+        <div class="adjustments"><label>曝光 <input type="range" min="-50" max="50" value="0" data-adjust="brightness" /><output>0</output></label><label>對比 <input type="range" min="-50" max="50" value="0" data-adjust="contrast" /><output>0</output></label><label>飽和 <input type="range" min="-50" max="50" value="0" data-adjust="saturate" /><output>0</output></label><label>色相 <input type="range" min="-60" max="60" value="0" data-adjust="hue" /><output>0</output></label></div>
+        <div class="publish-card"><div class="publish-fields"><input id="photoTitle" placeholder="為這張照片取個名字…" /><select id="photoCategory"><option>景色</option><option>日常</option><option>人像</option></select></div><textarea id="photoStory" placeholder="寫一小段光影日記或故事…"></textarea><div class="publish-actions"><button class="secondary-button" id="resetAdjust">重設參數</button><button class="secondary-button" id="deletePhoto">刪除照片</button><button class="secondary-button" id="downloadPhoto">匯出照片</button><button class="primary-button" id="publishPhoto">發布並加入我的相簿</button></div><p class="status-message" id="publishStatus" aria-live="polite"></p></div>
+      </div>
+    </section>
+
+    <section id="profile" class="page-section">
+      <div class="page-title"><h2>個人檔案</h2><p>編輯你的個人介紹，收藏每一段值得記錄的色彩故事。</p></div>
+      <div class="paper-card profile-card"><div class="avatar">H</div><div class="profile-fields"><label>你的名稱<input id="profileName" value="小海" maxlength="18" /></label><label>個人簡介<textarea id="profileBio">用照片收藏日常，用色彩記錄心情。</textarea></label><button class="primary-button" id="saveProfile">儲存個人資料</button><span class="muted" id="profileStatus"></span></div></div>
+      <div class="section-heading album-heading"><h2>我的相簿</h2><span id="albumCount">1 件作品</span></div><div class="work-grid" id="myWorks"></div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="detailModal" aria-hidden="true"><article class="detail-modal"><button class="modal-close" data-close="detailModal" aria-label="關閉">×</button><img src="public/assets/coast.png" alt="黃昏海岸" /><div class="detail-copy"><h2 id="detailTitle">黃昏海岸</h2><p class="muted">創作者：小海　·　景色 · 2026-12-15</p><div class="story-box"><small>光影手札</small><p id="detailStory">傍晚在港邊散步，天空從紫紅慢慢燒成橘金，海面跟著換了顏色。</p></div><small>萃取色票（5 色）</small><div class="swatches detail-swatches" id="detailSwatches"></div><button class="primary-button" id="favoriteWork">♡ 收藏作品</button></div></article></div>
+
+  <div class="modal-backdrop" id="paintboxModal" aria-hidden="true"><article class="paintbox-modal"><div class="paintbox-header"><div><h2>🎨 水彩顏料條收納箱</h2><p>將鼠標移至顏料條檢視色名，點擊即可讓畫筆吸色</p></div><button class="secondary-button" data-close="paintboxModal">關閉盒蓋</button></div><div class="paint-tubes" id="paintTubes"></div></article></div>
+
+  <footer>HUEFOLIO · Color Palette &amp; Visual Keepsake</footer>
+  <script src="script.js"></script>
+</body>
+</html>
