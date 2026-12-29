@@ -1,0 +1,36 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>留色手札 Huefolio</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body>
+<div id="app" v-cloak>
+<header><a href="#home" class="logo">留色手札 <small>Huefolio</small></a><nav><a v-for="(n,k) in pages" :href="'#'+k" :class="{on:page===k}">{{n}}</a></nav></header>
+<main>
+<section v-if="page==='home'" ref="home">
+ <div class="cover"><img v-for="i in 6" :src="'img/0'+i+'.png'" :class="'p p'+i" alt="" draggable="false"><div class="title"><h1>HUEFOLIO</h1><p>Every photograph holds colors and stories.</p><p>Color Palette &amp; Visual Keepsake</p></div></div>
+ <p class="lead">以色彩串起照片，把回憶收進故事裡；<br>生活在此被記錄，美好時光得以停留。</p>
+ <div class="about"><h2>關於色日記</h2><div><p>每一張照片都藏著當下的光影溫度與情緒色彩。影像、色票與日記在這裡交織，讓色彩成為找回記憶的線索。</p>
+ <dl><dt>色彩萃取與故事</dt><dd>自動取出五色色票，配上一段日記。</dd><dt>情緒與調色靈感</dt><dd>用今日色盤找到相近心情的作品。</dd><dt>打造個人色彩庫</dt><dd>收藏與發布，慢慢累積自己的顏色。</dd></dl></div></div>
+ <template v-if="works.length"><h2>最新光影拾遺</h2><div class="grid"><card v-for="w in works.slice(0,8)" :key="w.id" :w="w" @click="open=w"></card></div></template>
+</section>
+<section v-if="page==='explore'"><h2>探索照片集</h2>
+ <div class="bar"><select v-model="f.cat"><option value="">全部主題</option><option v-for="c in cats">{{c}}</option></select><input type="month" v-model="f.month" aria-label="發布月份"><input v-model="f.author" placeholder="搜尋作者"><label><input type="checkbox" v-model="f.fav"> 只看收藏</label></div>
+ <div class="grid"><card v-for="w in list" :key="w.id" :w="w" @click="open=w"></card></div><p v-if="!list.length">沒有符合的作品。調整篩選，或到「發布／修圖」新增一張。</p></section>
+<section v-if="page==='today'"><h2>今天的色盤</h2><p>{{today}}</p>
+ <div class="bar"><button v-for="(h,m) in moods" :class="{on:mood===m}" @click="mood=m;pick=null">{{m}}</button></div>
+ <div class="bar"><button v-for="(s,t) in skies" :class="{on:sky===t}" @click="sky=t;pick=null">{{t}}</button></div>
+ <button class="strip big" v-for="(p,i) in palettes" :class="{on:pick===i}" @click="pick=i" :aria-label="'色盤'+(i+1)"><i v-for="c in p" :style="{background:c}"></i></button>
+ <p>沒有喜歡的顏色？之後可到「調色遊戲」親手調配。</p>
+ <template v-if="pick!==null"><h3>相近色的作品</h3><div class="grid"><card v-for="w in similar" :key="w.id" :w="w" @click="open=w"></card></div><p v-if="!similar.length">還沒有相近色的作品。</p></template></section>
+<section v-if="page==='game'"><h2>調色遊戲</h2><p>顏料畫室製作中。</p></section>
+<section v-show="page==='edit'"><h2>發布／修圖</h2><input type="file" accept="image/jpeg,image/png,image/webp" @change="load" ref="file">
+ <div class="editor" v-if="src"><div><div class="compare"><img :src="src" alt="修改前"><img :src="src" alt="修改後" :style="{filter,clipPath:'inset(0 0 0 '+split+'%)'}"></div><input type="range" v-model="split" aria-label="前後對比"><p class="ends"><span>修改前</span><span>修改後</span></p></div>
+ <div class="form"><label v-for="(a,k) in adj">{{a[0]}} {{a[1]}}<input type="range" :min="k==='h'?-180:-50" :max="k==='h'?180:50" v-model.number="a[1]"></label>
+ <input v-model="draft.title" placeholder="照片標題"><select v-model="draft.cat"><option v-for="c in cats">{{c}}</option></select><textarea v-model="draft.story" rows="4" placeholder="寫一小段光影日記"></textarea>
+ <div class="bar"><button @click="download">匯出照片</button><button class="on" :disabled="busy" @click="publish">{{busy?'發布中':'發布'}}</button><button @click="reset">刪除照片</button></div></div></div></section>
+<section v-if="page==='me'"><h2>我的</h2><div class="form"><input v-model="me.name" placeholder="顯示名稱"><input v-model="me.tag" placeholder="稱號，例如：暮色攝影"><textarea v-model="me.bio" placeholder="個人介紹"></textarea><button class="on" @click="saveMe">儲存個人檔案</button></div>
+ <h3>我的色彩盤</h3><div class="dots"><i v-for="c in myColors" :style="{background:c}" :title="c"></i></div><p v-if="!myColors.length">收藏或發布作品後，顏色會累積在這裡。</p>
+ <h3>我發布的照片</h3><div class="grid"><div v-for="w in works.filter(w=>w.mine)" :key="w.id"><card :w="w" @click="open=w"></card><label><input type="checkbox" :value="w.id" v-model="sel"> 選取</label></div></div><button v-if="sel.length" @click="remove">刪除所選 {{sel.length}} 張</button></section>
+</main>
+<div class="box" v-if="open" @click.self="open=null"><article><img :src="open.image" :alt="open.title" @contextmenu.prevent @dragstart.prevent><div><h2>{{open.title}}</h2><p>{{open.author}}，{{open.date}}，{{open.cat}}</p><p class="story">{{open.story}}</p><div class="strip big"><i v-for="c in open.colors" :style="{background:c}"></i></div><p class="hex">{{open.colors.join('　')}}</p><div class="bar"><button @click="fav(open.id)">{{me.favs.includes(open.id)?'♥ 已收藏':'♡ 收藏'}}</button><button @click="open=null">關閉</button></div></div></article></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/vue@3.4.38/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script><script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="app.js"></script></body></html>
